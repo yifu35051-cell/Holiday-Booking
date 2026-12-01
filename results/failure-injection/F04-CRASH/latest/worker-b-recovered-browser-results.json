@@ -1,0 +1,10 @@
+[
+  {
+    "id": "worker-b-recovered",
+    "screenshots": [
+      "screenshots/worker-b-recovered.png"
+    ],
+    "bookingId": "6",
+    "status": "PASS"
+  }
+]

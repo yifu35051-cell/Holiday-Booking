@@ -1,0 +1,16 @@
+﻿{
+    "runId":  "java-20261125-105938-826-5a9676",
+    "module":  "Payment",
+    "dimension":  "unit",
+    "mavenExitCode":  0,
+    "status":  "PASSED：5 项",
+    "log":  "console.log",
+    "counts":  {
+                   "selected":  5,
+                   "passed":  5,
+                   "failed":  0,
+                   "unreported":  0,
+                   "setupFailed":  0,
+                   "skippedOrAborted":  0
+               }
+}

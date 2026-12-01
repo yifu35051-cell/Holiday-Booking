@@ -1,0 +1,11 @@
+{
+    "caseId":  "SYS-BROWSER-WRITES",
+    "status":  "PASS",
+    "message":  "Automated acceptance checks passed. See the API, database, WireMock and worker evidence in this run.",
+    "project":  "hb-acceptance-20261125-172832-801-29884",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T09:28:32.8188295Z",
+    "finishedUtc":  "2026-11-25T09:30:15.4860697Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

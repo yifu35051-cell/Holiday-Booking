@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.payment.AlipaySignatureTest" time="2.98" tests="4" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="validCallbackVerifiesAndParsesChinaTime" classname="com.holidaybooking.backend.payment.AlipaySignatureTest" time="0.888" />
+  <testcase name="evenSignedCallbackMustBelongToConfiguredMerchant" classname="com.holidaybooking.backend.payment.AlipaySignatureTest" time="0.527">
+    </testcase>
+  <testcase name="missingFieldsAndMalformedDatesAreControlledErrors" classname="com.holidaybooking.backend.payment.AlipaySignatureTest" time="0.811">
+    </testcase>
+  <testcase name="alteredAmountFailsSignatureVerification" classname="com.holidaybooking.backend.payment.AlipaySignatureTest" time="0.324">
+    </testcase>
+</testsuite>

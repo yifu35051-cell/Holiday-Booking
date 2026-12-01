@@ -1,0 +1,5 @@
+# Created at 2026-11-24T20:29:27.653
+Boot Manifest-JAR contains absolute paths in classpath 'D:\PycharmProjects\Holiday-Booking\backend\target\coverage\run-20261124-202850-740694\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+

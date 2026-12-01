@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlipaySandboxGateway.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">AlipaySandboxGateway.java</span></div><h1>AlipaySandboxGateway.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.alipay.api.*;
+import com.alipay.api.internal.util.AlipaySignature;
+import com.alipay.api.request.*;
+import com.holidaybooking.backend.payment.domain.PaymentGateway;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import java.math.BigDecimal;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+
+/** 支付宝官方 SDK 沙箱适配器，提供预创建、查询、关闭和 RSA2 回调验签。 */
+@Component
+@ConditionalOnProperty(name = &quot;booking.payment-mode&quot;, havingValue = &quot;alipay-sandbox&quot;)
+@EnableConfigurationProperties(AlipayProperties.class)
+public class AlipaySandboxGateway implements PaymentGateway {
+    private final AlipayProperties settings;
+    private final AlipayClient client;
+    private final ObjectMapper json;
+<span class="fc" id="L25">    private static final DateTimeFormatter TIME =</span>
+<span class="fc" id="L26">            DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+
+    public AlipaySandboxGateway(AlipayProperties properties, ObjectMapper json)
+<span class="fc" id="L29">            throws AlipayApiException {</span>
+<span class="fc" id="L30">        this.settings = properties;</span>
+<span class="fc" id="L31">        this.json = json;</span>
+<span class="fc" id="L32">        if (List.of(</span>
+<span class="fc" id="L33">                        properties.getAppId(),</span>
+<span class="fc" id="L34">                        properties.getPrivateKey(),</span>
+<span class="fc" id="L35">                        properties.getPublicKey(),</span>
+<span class="fc" id="L36">                        properties.getSellerId(),</span>
+<span class="fc" id="L37">                        properties.getNotifyUrl())</span>
+<span class="fc" id="L38">                .stream()</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">                .anyMatch(String::isBlank)) {</span>
+<span class="nc" id="L40">            throw new IllegalStateException(</span>
+                    &quot;Alipay sandbox requires app ID, private/public keys, seller ID and HTTPS&quot;
+                            + &quot; notify URL&quot;);
+        }
+<span class="fc" id="L44">        if (!properties</span>
+<span class="fc" id="L45">                        .getGatewayUrl()</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                        .equals(&quot;https://openapi-sandbox.dl.alipaydev.com/gateway.do&quot;)</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">                || !properties.getNotifyUrl().startsWith(&quot;https://&quot;)) {</span>
+<span class="nc" id="L48">            throw new IllegalStateException(</span>
+                    &quot;Only the Alipay sandbox gateway and an HTTPS callback are accepted&quot;);
+        }
+<span class="fc" id="L51">        var config = new AlipayConfig();</span>
+<span class="fc" id="L52">        config.setServerUrl(properties.getGatewayUrl());</span>
+<span class="fc" id="L53">        config.setAppId(properties.getAppId());</span>
+<span class="fc" id="L54">        config.setPrivateKey(properties.getPrivateKey());</span>
+<span class="fc" id="L55">        config.setAlipayPublicKey(properties.getPublicKey());</span>
+<span class="fc" id="L56">        config.setFormat(&quot;json&quot;);</span>
+<span class="fc" id="L57">        config.setCharset(&quot;UTF-8&quot;);</span>
+<span class="fc" id="L58">        config.setSignType(&quot;RSA2&quot;);</span>
+<span class="fc" id="L59">        config.setConnectTimeout(5000);</span>
+<span class="fc" id="L60">        config.setReadTimeout(10000);</span>
+<span class="fc" id="L61">        client = new DefaultAlipayClient(config);</span>
+<span class="fc" id="L62">    }</span>
+
+    public String provider() {
+<span class="nc" id="L65">        return &quot;ALIPAY_SANDBOX&quot;;</span>
+    }
+
+    /** 使用稳定 out_request_no；重试先查询，结果不明确时保留 UNKNOWN。 */
+    public RefundState refund(RefundCommand command) {
+        try {
+<span class="nc" id="L71">            var query = new AlipayTradeFastpayRefundQueryRequest();</span>
+<span class="nc" id="L72">            query.setBizContent(</span>
+<span class="nc" id="L73">                    json.writeValueAsString(</span>
+<span class="nc" id="L74">                            Map.of(</span>
+                                    &quot;out_trade_no&quot;,
+<span class="nc" id="L76">                                    command.outTradeNo(),</span>
+                                    &quot;out_request_no&quot;,
+<span class="nc" id="L78">                                    command.requestNo())));</span>
+<span class="nc" id="L79">            var known = client.execute(query);</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            if (known.isSuccess()) {</span>
+<span class="nc" id="L81">                var body =</span>
+<span class="nc" id="L82">                        json.readTree(known.getBody())</span>
+<span class="nc" id="L83">                                .path(&quot;alipay_trade_fastpay_refund_query_response&quot;);</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">                if (&quot;REFUND_SUCCESS&quot;.equals(body.path(&quot;refund_status&quot;).asText())</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                        &amp;&amp; command.outTradeNo().equals(body.path(&quot;out_trade_no&quot;).asText())</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                        &amp;&amp; command.requestNo().equals(body.path(&quot;out_request_no&quot;).asText())</span>
+<span class="nc" id="L87">                        &amp;&amp; command.amount()</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">                                        .compareTo(</span>
+<span class="nc" id="L89">                                                new BigDecimal(body.path(&quot;refund_amount&quot;).asText()))</span>
+                                == 0) {
+<span class="nc" id="L91">                    return RefundState.SUCCEEDED;</span>
+                }
+            }
+<span class="nc" id="L94">            var request = new AlipayTradeRefundRequest();</span>
+<span class="nc" id="L95">            request.setBizContent(</span>
+<span class="nc" id="L96">                    json.writeValueAsString(</span>
+<span class="nc" id="L97">                            Map.of(</span>
+                                    &quot;out_trade_no&quot;,
+<span class="nc" id="L99">                                    command.outTradeNo(),</span>
+                                    &quot;out_request_no&quot;,
+<span class="nc" id="L101">                                    command.requestNo(),</span>
+                                    &quot;refund_amount&quot;,
+<span class="nc" id="L103">                                    command.amount().toPlainString(),</span>
+                                    &quot;refund_reason&quot;,
+                                    &quot;Booking cancellation or amendment&quot;)));
+<span class="nc" id="L106">            var response = client.execute(request);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">            if (response.isSuccess()</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">                    &amp;&amp; command.outTradeNo().equals(response.getOutTradeNo())</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                    &amp;&amp; command.amount().compareTo(new BigDecimal(response.getRefundFee())) == 0) {</span>
+<span class="nc" id="L110">                return RefundState.SUCCEEDED;</span>
+            }
+<span class="nc" id="L112">        } catch (AlipayApiException | RuntimeException exception) {</span>
+            // 不记录密钥或完整渠道报文；同一退款号由下一轮查询恢复。
+<span class="nc" id="L114">        }</span>
+<span class="nc" id="L115">        return RefundState.UNKNOWN;</span>
+    }
+
+    public Result create(Command command) {
+<span class="nc" id="L119">        requireAlipay(command);</span>
+<span class="nc" id="L120">        var request = new AlipayTradePrecreateRequest();</span>
+<span class="nc" id="L121">        request.setNotifyUrl(settings.getNotifyUrl());</span>
+<span class="nc" id="L122">        request.setBizContent(</span>
+<span class="nc" id="L123">                json.writeValueAsString(</span>
+<span class="nc" id="L124">                        Map.of(</span>
+                                &quot;out_trade_no&quot;,
+<span class="nc" id="L126">                                command.outTradeNo(),</span>
+                                &quot;total_amount&quot;,
+<span class="nc" id="L128">                                command.amount().toPlainString(),</span>
+                                &quot;subject&quot;,
+<span class="nc" id="L130">                                command.subject(),</span>
+                                &quot;time_expire&quot;,
+<span class="nc" id="L132">                                TIME.format(</span>
+<span class="nc" id="L133">                                        command.expiresAt().atZone(ZoneId.of(&quot;Asia/Shanghai&quot;))))));</span>
+        try {
+<span class="nc" id="L135">            var response = client.execute(request);</span>
+<span class="nc bnc" id="L136" title="All 4 branches missed.">            if (response.isSuccess() &amp;&amp; command.outTradeNo().equals(response.getOutTradeNo())) {</span>
+<span class="nc" id="L137">                return new Result(</span>
+<span class="nc" id="L138">                        command.outTradeNo(),</span>
+                        State.PENDING,
+<span class="nc" id="L140">                        command.amount(),</span>
+                        null,
+                        null,
+<span class="nc" id="L143">                        response.getQrCode());</span>
+            }
+<span class="nc" id="L145">            return unknown(command);</span>
+<span class="nc" id="L146">        } catch (AlipayApiException ex) {</span>
+<span class="nc" id="L147">            return unknown(command);</span>
+        }
+    }
+
+    public Result query(Command command) {
+<span class="nc" id="L152">        requireAlipay(command);</span>
+<span class="nc" id="L153">        var request = new AlipayTradeQueryRequest();</span>
+<span class="nc" id="L154">        request.setBizContent(</span>
+<span class="nc" id="L155">                json.writeValueAsString(Map.of(&quot;out_trade_no&quot;, command.outTradeNo())));</span>
+        try {
+<span class="nc" id="L157">            var response = client.execute(request);</span>
+<span class="nc bnc" id="L158" title="All 4 branches missed.">            if (!response.isSuccess() || !command.outTradeNo().equals(response.getOutTradeNo())) {</span>
+<span class="nc" id="L159">                return unknown(command);</span>
+            }
+            State state =
+<span class="nc bnc" id="L162" title="All 4 branches missed.">                    switch (response.getTradeStatus()) {</span>
+<span class="nc" id="L163">                        case &quot;TRADE_SUCCESS&quot;, &quot;TRADE_FINISHED&quot; -&gt; State.PAID;</span>
+<span class="nc" id="L164">                        case &quot;TRADE_CLOSED&quot; -&gt; State.CLOSED;</span>
+<span class="nc" id="L165">                        case &quot;WAIT_BUYER_PAY&quot; -&gt; State.PENDING;</span>
+<span class="nc" id="L166">                        default -&gt; State.UNKNOWN;</span>
+                    };
+            // 直接按支付宝约定的中国时区解析时间，避免 SDK 的 Date 受 JVM 默认时区影响。
+<span class="nc" id="L169">            String paidText =</span>
+<span class="nc" id="L170">                    json.readTree(response.getBody())</span>
+<span class="nc" id="L171">                            .path(&quot;alipay_trade_query_response&quot;)</span>
+<span class="nc" id="L172">                            .path(&quot;send_pay_date&quot;)</span>
+<span class="nc" id="L173">                            .asText(null);</span>
+<span class="nc" id="L174">            return new Result(</span>
+<span class="nc" id="L175">                    response.getOutTradeNo(),</span>
+                    state,
+<span class="nc" id="L177">                    new BigDecimal(response.getTotalAmount()),</span>
+<span class="nc" id="L178">                    response.getTradeNo(),</span>
+<span class="nc" id="L179">                    parsePaidTime(paidText),</span>
+                    null);
+<span class="nc" id="L181">        } catch (AlipayApiException | RuntimeException ex) {</span>
+<span class="nc" id="L182">            return unknown(command);</span>
+        }
+    }
+
+    public Result close(Command command) {
+<span class="nc" id="L187">        requireAlipay(command);</span>
+<span class="nc" id="L188">        var request = new AlipayTradeCloseRequest();</span>
+<span class="nc" id="L189">        request.setBizContent(</span>
+<span class="nc" id="L190">                json.writeValueAsString(Map.of(&quot;out_trade_no&quot;, command.outTradeNo())));</span>
+        try {
+<span class="nc" id="L192">            var response = client.execute(request);</span>
+<span class="nc bnc" id="L193" title="All 4 branches missed.">            if (response.isSuccess() &amp;&amp; command.outTradeNo().equals(response.getOutTradeNo())) {</span>
+<span class="nc" id="L194">                return new Result(</span>
+<span class="nc" id="L195">                        command.outTradeNo(),</span>
+                        State.CLOSED,
+                        null,
+<span class="nc" id="L198">                        response.getTradeNo(),</span>
+                        null,
+                        null);
+            }
+            // TRADE_NOT_EXIST is not proof that an in-flight precreate cannot still arrive.
+<span class="nc" id="L203">            return query(command);</span>
+<span class="nc" id="L204">        } catch (AlipayApiException ex) {</span>
+<span class="nc" id="L205">            return unknown(command);</span>
+        }
+    }
+
+    public Result verifyCallback(Map&lt;String, String&gt; parameters) {
+        for (String field :
+<span class="fc bfc" id="L211" title="All 2 branches covered.">                List.of(</span>
+                        &quot;app_id&quot;,
+                        &quot;seller_id&quot;,
+                        &quot;out_trade_no&quot;,
+                        &quot;total_amount&quot;,
+                        &quot;trade_status&quot;,
+                        &quot;sign_type&quot;,
+                        &quot;sign&quot;)) {
+<span class="pc bpc" id="L219" title="1 of 4 branches missed.">            if (parameters.get(field) == null || parameters.get(field).isBlank()) {</span>
+<span class="fc" id="L220">                throw DomainException.invalid(&quot;INVALID_CALLBACK&quot;, &quot;支付回调缺少必填参数&quot;);</span>
+            }
+<span class="fc" id="L222">        }</span>
+        try {
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">            if (!&quot;RSA2&quot;.equals(parameters.get(&quot;sign_type&quot;))</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">                    || !settings.getAppId().equals(parameters.get(&quot;app_id&quot;))</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">                    || !settings.getSellerId().equals(parameters.get(&quot;seller_id&quot;))</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">                    || !AlipaySignature.rsaCheckV1(</span>
+<span class="fc" id="L228">                            parameters, settings.getPublicKey(), &quot;UTF-8&quot;, &quot;RSA2&quot;)) {</span>
+<span class="fc" id="L229">                throw DomainException.invalid(&quot;INVALID_SIGNATURE&quot;, &quot;支付回调验证失败&quot;);</span>
+            }
+<span class="fc" id="L231">            String status = parameters.get(&quot;trade_status&quot;);</span>
+            State state =
+<span class="pc bpc" id="L233" title="4 of 6 branches missed.">                    switch (status == null ? &quot;&quot; : status) {</span>
+<span class="fc" id="L234">                        case &quot;TRADE_SUCCESS&quot;, &quot;TRADE_FINISHED&quot; -&gt; State.PAID;</span>
+<span class="nc" id="L235">                        case &quot;TRADE_CLOSED&quot; -&gt; State.CLOSED;</span>
+<span class="nc" id="L236">                        case &quot;WAIT_BUYER_PAY&quot; -&gt; State.PENDING;</span>
+<span class="pc" id="L237">                        default -&gt; State.UNKNOWN;</span>
+                    };
+<span class="fc" id="L239">            Instant paid = parsePaidTime(parameters.get(&quot;gmt_payment&quot;));</span>
+<span class="fc" id="L240">            return new Result(</span>
+<span class="fc" id="L241">                    parameters.get(&quot;out_trade_no&quot;),</span>
+                    state,
+<span class="fc" id="L243">                    new BigDecimal(parameters.get(&quot;total_amount&quot;)),</span>
+<span class="fc" id="L244">                    parameters.get(&quot;trade_no&quot;),</span>
+                    paid,
+                    null);
+<span class="fc" id="L247">        } catch (AlipayApiException | IllegalArgumentException | DateTimeException ex) {</span>
+<span class="fc" id="L248">            throw DomainException.invalid(&quot;INVALID_CALLBACK&quot;, &quot;支付回调参数或签名无效&quot;);</span>
+        }
+    }
+
+    private static Instant parsePaidTime(String value) {
+<span class="pc bpc" id="L253" title="2 of 4 branches missed.">        return value == null || value.isBlank()</span>
+<span class="nc" id="L254">                ? null</span>
+<span class="fc" id="L255">                : LocalDateTime.parse(value, TIME).atZone(ZoneId.of(&quot;Asia/Shanghai&quot;)).toInstant();</span>
+    }
+
+    private static Result unknown(Command command) {
+<span class="nc" id="L259">        return new Result(command.outTradeNo(), State.UNKNOWN, null, null, null, null);</span>
+    }
+
+    private static void requireAlipay(Command command) {
+<span class="nc bnc" id="L263" title="All 2 branches missed.">        if (!&quot;Alipay&quot;.equals(command.method())) {</span>
+<span class="nc" id="L264">            throw DomainException.unavailable(&quot;当前沙箱仅支持 Alipay；Wechat 可在本地模拟模式验证&quot;);</span>
+        }
+<span class="nc" id="L266">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

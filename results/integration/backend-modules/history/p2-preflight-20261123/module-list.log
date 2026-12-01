@@ -1,0 +1,20 @@
+﻿模块编号 / 标识 / 功能：
+第一阶段：单模块检查（纯单元无需数据库；持久化与MockMvc使用MySQL）
+ 1. PaymentProtocol  WireMock protocol and callback security：HMAC, stale events, circuit recovery and HTTP fail-closed contract; no Docker or SMTP
+ 2. Shared           基础规则与启动：金额、入住区间、Spring 上下文
+ 3. Identity         账户与安全：注册、密码、管理员初始化、会话、CSRF、权限
+ 4. Catalog          房源与库存：房型、实体房、日期价、封房及连续可用性
+ 5. Booking          报价与预订：报价、占房、查询、归属、幂等、并发与回滚
+ 6. Membership       会员未付款业务：方案、购买单、未付款无权益、归属
+ 7. Management       后台管理 API：角色管理、员工接口、审计、参数校验
+ 8. Payment          支付本地逻辑：金额、模拟付款、恢复、异常复核、本地签名；不访问真实渠道
+ 9. Notification     预订业务通知：预订确认、提醒调度、过期抑制、租约、重试及配额；模拟SMTP
+10. Mail             个人邮箱与邮件传输：三角色邮箱、管理员审计、权限、幂等、系统通知收件与通用SMTP适配
+第二阶段：跨模块与MySQL集成
+11. SandboxPayment   沙箱钱包与收银台：密码、锁定、余额、幂等扣款、取消、会员、退款及HTTP防绕过；独立MySQL
+12. MembershipPaid   会员支付后生命周期：通过本地模拟付款验证激活、续期、到期和折扣
+13. Integration      本地跨模块流程：报价至模拟付款、确认及通知任务的业务闭环
+14. Changes          取消改订与退款：取消、版本与库存差集、补款、幂等退款、24小时政策；本地模拟支付
+15. MySql            Docker MySQL 事务：在独立 MySQL 8.4 容器重用预订用例；需要 Docker
+All = 先单模块再集成；Core = 核心六模块；-Stage Modules/Integrated = 仅指定阶段。
+-Role Customer/Staff/Admin/Guest/System 可按用例归属筛选；System不是账户角色。

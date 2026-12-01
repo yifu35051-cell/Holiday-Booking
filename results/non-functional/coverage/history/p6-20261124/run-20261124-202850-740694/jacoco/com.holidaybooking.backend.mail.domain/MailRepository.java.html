@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MailRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.domain</a> &gt; <span class="el_source">MailRepository.java</span></div><h1>MailRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.domain;
+
+import java.time.*;
+import java.util.List;
+
+/** 邮箱数据和个人邮件出站队列；系统通知直接读取既有通知任务，不重复投递。 */
+public interface MailRepository {
+<span class="fc" id="L8">    enum Folder {</span>
+<span class="fc" id="L9">        INBOX,</span>
+<span class="fc" id="L10">        SENT,</span>
+<span class="fc" id="L11">        TRASH,</span>
+<span class="fc" id="L12">        ALL</span>
+    }
+
+<span class="fc" id="L15">    record Message(</span>
+            String id,
+            String kind,
+            Long senderId,
+            Long recipientId,
+            String senderEmail,
+            String recipientEmail,
+            String subject,
+            String body,
+            String replyToId,
+            Instant createdAt,
+            Instant deliveredAt,
+            Instant readAt,
+            boolean senderDeleted,
+            boolean recipientDeleted,
+            String state,
+            int attempts,
+            String lastError) {}
+
+<span class="fc" id="L34">    record Filter(</span>
+            Long user,
+            Folder folder,
+            boolean unreadOnly,
+            String senderEmail,
+            String recipientEmail,
+            String state) {}
+
+<span class="fc" id="L42">    record Work(</span>
+            long id,
+            String senderEmail,
+            String recipientEmail,
+            String subject,
+            String body,
+            int attempts,
+            String leaseToken,
+            String sourceTrace) {}
+
+    long create(
+            long sender,
+            long recipient,
+            String senderEmail,
+            String recipientEmail,
+            String subject,
+            String body,
+            Long replyTo,
+            Instant now);
+
+    Message get(String id);
+
+    List&lt;Message&gt; list(Filter filter, int offset, int size);
+
+    long count(Filter filter);
+
+    void read(Message message, long user, boolean read, Instant now);
+
+    void trash(Message message, long user, Folder folder, boolean deleted);
+
+    void retry(long id, Instant now, boolean acknowledgeUnknown);
+
+    int sentSince(long sender, Instant since);
+
+    List&lt;Long&gt; due(Instant now, int limit);
+
+    Work claim(long id, Instant now, LocalDate date, int dailyLimit);
+
+    void complete(Work work, String state, String detail, Instant next, Instant deliveredAt);
+
+    void recover(Instant now);
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

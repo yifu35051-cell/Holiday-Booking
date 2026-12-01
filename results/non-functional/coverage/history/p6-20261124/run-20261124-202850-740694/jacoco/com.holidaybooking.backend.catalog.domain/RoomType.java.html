@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.catalog.domain</a> &gt; <span class="el_source">RoomType.java</span></div><h1>RoomType.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.catalog.domain;
+
+import com.holidaybooking.backend.shared.domain.*;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import lombok.*;
+
+/** 房型及默认每晚房价。调价只影响新报价，不修改历史预订快照。 */
+@Entity
+@Table(name = &quot;room_type&quot;)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class RoomType extends BaseEntity {
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false, length = 2000)
+    private String description;
+
+    @Column(nullable = false)
+    private int capacity;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal basePrice;
+
+<span class="fc" id="L26">    @Column(nullable = false)</span>
+    private boolean active = true;
+
+<span class="fc" id="L29">    public RoomType(String name, String description, int capacity, BigDecimal price) {</span>
+<span class="fc" id="L30">        revise(name, description, capacity, price);</span>
+<span class="fc" id="L31">    }</span>
+
+    public void revise(String name, String description, int capacity, BigDecimal price) {
+<span class="pc bpc" id="L34" title="2 of 4 branches missed.">        if (capacity &lt; 1 || capacity &gt; 20) {</span>
+<span class="nc" id="L35">            throw DomainException.invalid(&quot;CAPACITY&quot;, &quot;容量必须在 1–20 之间&quot;);</span>
+        }
+<span class="fc" id="L37">        this.name = name.strip();</span>
+<span class="fc" id="L38">        this.description = description;</span>
+<span class="fc" id="L39">        this.capacity = capacity;</span>
+<span class="fc" id="L40">        this.basePrice = new Money(price).amount();</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (this.basePrice.signum() == 0) {</span>
+<span class="nc" id="L42">            throw DomainException.invalid(&quot;PRICE&quot;, &quot;价格必须大于零&quot;);</span>
+        }
+<span class="fc" id="L44">    }</span>
+
+    public void setActive(boolean active) {
+<span class="fc" id="L47">        this.active = active;</span>
+<span class="fc" id="L48">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

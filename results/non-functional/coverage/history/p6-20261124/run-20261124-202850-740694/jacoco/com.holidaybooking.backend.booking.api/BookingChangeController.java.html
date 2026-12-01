@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingChangeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.api</a> &gt; <span class="el_source">BookingChangeController.java</span></div><h1>BookingChangeController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.api;
+
+import com.holidaybooking.backend.booking.application.*;
+import com.holidaybooking.backend.booking.domain.Stay;
+import com.holidaybooking.backend.payment.application.PaymentService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import com.holidaybooking.backend.shared.application.PageResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 变更采用服务端报价 ID；客户端不能提交退款额或补款额。 */
+@RestController
+@RequestMapping(&quot;/api/v1/bookings/{bookingId}&quot;)
+@RequiredArgsConstructor
+public class BookingChangeController {
+    private final BookingChangeService changes;
+    private final PaymentService payments;
+
+<span class="nc" id="L22">    public record Submit(@Positive long changeQuoteId) {}</span>
+
+    @GetMapping(&quot;/changes&quot;)
+    public ApiResponse&lt;PageResult&lt;BookingChangeService.View&gt;&gt; list(
+            Authentication auth,
+            @PathVariable long bookingId,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L30">        return ApiResponse.of(changes.list(Long.parseLong(auth.getName()), bookingId, page, size));</span>
+    }
+
+    @PostMapping(&quot;/cancellation-quotes&quot;)
+    public ApiResponse&lt;BookingChangeService.View&gt; cancellationQuote(
+            Authentication auth, @PathVariable long bookingId) {
+<span class="nc" id="L36">        return ApiResponse.of(changes.quoteCancellation(Long.parseLong(auth.getName()), bookingId));</span>
+    }
+
+    @PostMapping(&quot;/amendment-quotes&quot;)
+    public ApiResponse&lt;BookingChangeService.View&gt; amendmentQuote(
+            Authentication auth,
+            @PathVariable long bookingId,
+            @Valid @RequestBody BookingController.QuoteRequest request) {
+<span class="nc" id="L44">        return ApiResponse.of(</span>
+<span class="nc" id="L45">                changes.quoteAmendment(</span>
+<span class="nc" id="L46">                        Long.parseLong(auth.getName()),</span>
+                        bookingId,
+<span class="nc" id="L48">                        new Stay(request.checkIn(), request.checkOut()),</span>
+<span class="nc" id="L49">                        request.rooms().stream()</span>
+<span class="nc" id="L50">                                .map(</span>
+                                        room -&gt;
+<span class="nc" id="L52">                                                new BookingService.Selection(</span>
+<span class="nc" id="L53">                                                        room.roomTypeId(),</span>
+<span class="nc" id="L54">                                                        room.rooms(),</span>
+<span class="nc" id="L55">                                                        room.guestsPerRoom()))</span>
+<span class="nc" id="L56">                                .toList()));</span>
+    }
+
+    @PostMapping(&quot;/cancellations&quot;)
+    public ApiResponse&lt;BookingChangeService.View&gt; cancel(
+            Authentication auth,
+            @PathVariable long bookingId,
+            @RequestHeader(&quot;Idempotency-Key&quot;) String key,
+            @Valid @RequestBody Submit request) {
+        // Validate ownership before requesting an external close. A payment that won
+        // the race will invalidate the old cancellation amount at submit time.
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (changes.validateCancellationForClose(</span>
+<span class="nc" id="L68">                Long.parseLong(auth.getName()), bookingId, request.changeQuoteId(), key)) {</span>
+<span class="nc" id="L69">            payments.prepareCancellation(Long.parseLong(auth.getName()), bookingId);</span>
+        }
+<span class="nc" id="L71">        return ApiResponse.of(</span>
+<span class="nc" id="L72">                changes.submit(</span>
+<span class="nc" id="L73">                        Long.parseLong(auth.getName()),</span>
+                        bookingId,
+<span class="nc" id="L75">                        request.changeQuoteId(),</span>
+                        &quot;CANCEL&quot;,
+                        key));
+    }
+
+    @PostMapping(&quot;/amendments&quot;)
+    public ApiResponse&lt;BookingChangeService.View&gt; amend(
+            Authentication auth,
+            @PathVariable long bookingId,
+            @RequestHeader(&quot;Idempotency-Key&quot;) String key,
+            @Valid @RequestBody Submit request) {
+<span class="nc" id="L86">        return ApiResponse.of(</span>
+<span class="nc" id="L87">                changes.submit(</span>
+<span class="nc" id="L88">                        Long.parseLong(auth.getName()),</span>
+                        bookingId,
+<span class="nc" id="L90">                        request.changeQuoteId(),</span>
+                        &quot;AMEND&quot;,
+                        key));
+    }
+
+    @GetMapping({&quot;/changes/{id}&quot;, &quot;/cancellations/{id}&quot;, &quot;/amendments/{id}&quot;})
+    public ApiResponse&lt;BookingChangeService.View&gt; get(
+            Authentication auth, @PathVariable long bookingId, @PathVariable long id) {
+<span class="nc" id="L98">        return ApiResponse.of(changes.get(Long.parseLong(auth.getName()), bookingId, id));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

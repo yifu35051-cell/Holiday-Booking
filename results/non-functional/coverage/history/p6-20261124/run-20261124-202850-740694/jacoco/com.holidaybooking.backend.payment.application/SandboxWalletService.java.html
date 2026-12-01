@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxWalletService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.application</a> &gt; <span class="el_source">SandboxWalletService.java</span></div><h1>SandboxWalletService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.application;
+
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.payment.domain.PaymentGateway;
+import com.holidaybooking.backend.payment.domain.SandboxWalletRepository;
+import com.holidaybooking.backend.payment.domain.SandboxWalletRepository.Account;
+import com.holidaybooking.backend.shared.application.PageResult;
+import com.holidaybooking.backend.shared.application.RequestFingerprint;
+import com.holidaybooking.backend.shared.domain.*;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+
+/** 本项目离线钱包沙箱：仅模拟资金，密码不与任何真实支付渠道共享。 */
+@Service
+@RequiredArgsConstructor
+public class SandboxWalletService {
+    private static final int MAX_FAILURES = 5;
+<span class="fc" id="L27">    private static final Duration LOCK_DURATION = Duration.ofMinutes(15);</span>
+    private final SandboxWalletRepository wallets;
+    private final IdentityRepository users;
+    private final PasswordEncoder passwords;
+    private final SandboxPinHasher pins;
+    private final PaymentGateway gateway;
+    private final org.springframework.beans.factory.ObjectProvider&lt;
+                    com.holidaybooking.backend.payment.domain.SandboxChannel&gt;
+            channels;
+    private final OperationStore operations;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+<span class="fc" id="L40">    public record WalletView(</span>
+            boolean configured,
+            String balance,
+            String currency,
+            int attemptsRemaining,
+            Instant lockedUntil) {}
+
+<span class="fc" id="L47">    public record EntryView(</span>
+            String id,
+            String kind,
+            String reference,
+            String amount,
+            String balanceAfter,
+            Instant createdAt) {}
+
+    public WalletView get(long user) {
+<span class="fc" id="L56">        enabled();</span>
+<span class="fc" id="L57">        return view(wallets.find(user).orElse(null));</span>
+    }
+
+    public List&lt;EntryView&gt; entries(long user, int page, int size) {
+<span class="fc" id="L61">        enabled();</span>
+<span class="fc" id="L62">        return wallets.entries(user, PageResult.offset(page, size), size).stream()</span>
+<span class="fc" id="L63">                .map(</span>
+                        e -&gt;
+<span class="fc" id="L65">                                new EntryView(</span>
+<span class="fc" id="L66">                                        Long.toString(e.id()),</span>
+<span class="fc" id="L67">                                        e.kind(),</span>
+<span class="fc" id="L68">                                        e.reference(),</span>
+<span class="fc" id="L69">                                        e.amount().toPlainString(),</span>
+<span class="fc" id="L70">                                        e.balanceAfter().toPlainString(),</span>
+<span class="fc" id="L71">                                        e.createdAt()))</span>
+<span class="fc" id="L72">                .toList();</span>
+    }
+
+    public WalletView setup(long user, String loginPassword, String pin, String confirmation) {
+<span class="fc" id="L76">        enabled();</span>
+<span class="fc" id="L77">        validatePin(pin, confirmation);</span>
+        // Return credential failures from the transaction, then throw after commit. Otherwise
+        // a bad password would roll back its own counter and allow unlimited guessing.
+<span class="fc" id="L80">        DomainException failure =</span>
+<span class="fc" id="L81">                tx.execute(</span>
+                        status -&gt; {
+<span class="fc" id="L83">                            var account = users.lock(user);</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                            if (wallets.find(user).isEmpty()) wallets.create(user);</span>
+<span class="fc" id="L85">                            var wallet = wallets.find(user).orElseThrow();</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                            if (wallet.pinHash() != null)</span>
+<span class="fc" id="L87">                                throw DomainException.conflict(</span>
+                                        &quot;PIN_ALREADY_SET&quot;, &quot;支付密码已设置，请使用修改密码功能&quot;);
+<span class="fc" id="L89">                            var error =</span>
+<span class="fc" id="L90">                                    authenticate(</span>
+                                            wallet,
+                                            () -&gt;
+<span class="fc" id="L93">                                                    passwords.matches(</span>
+                                                            loginPassword,
+<span class="fc" id="L95">                                                            account.getPasswordHash()));</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">                            if (error != null) return error;</span>
+<span class="fc" id="L97">                            wallets.setPin(user, pins.encode(user, pin));</span>
+<span class="fc" id="L98">                            audit(user, &quot;SANDBOX_PIN_SET&quot;);</span>
+<span class="fc" id="L99">                            return null;</span>
+                        });
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (failure != null) throw failure;</span>
+<span class="fc" id="L102">        return get(user);</span>
+    }
+
+    public WalletView changePin(long user, String oldPin, String pin, String confirmation) {
+<span class="fc" id="L106">        validatePin(pin, confirmation);</span>
+<span class="fc" id="L107">        authorizePin(</span>
+                user,
+                oldPin,
+                false,
+                () -&gt; {
+<span class="fc" id="L112">                    wallets.setPin(user, pins.encode(user, pin));</span>
+<span class="fc" id="L113">                    audit(user, &quot;SANDBOX_PIN_CHANGED&quot;);</span>
+<span class="fc" id="L114">                });</span>
+<span class="fc" id="L115">        return get(user);</span>
+    }
+
+    public WalletView credit(long user, String amount, String pin, String key) {
+<span class="fc" id="L119">        var value = Money.of(amount).amount();</span>
+<span class="fc" id="L120">        if (!Set.of(new BigDecimal(&quot;100.00&quot;), new BigDecimal(&quot;1000.00&quot;), new BigDecimal(&quot;10000.00&quot;))</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                .contains(value)) {</span>
+<span class="nc" id="L122">            throw DomainException.invalid(&quot;SANDBOX_CREDIT_AMOUNT&quot;, &quot;模拟充值金额须为100、1000或10000元&quot;);</span>
+        }
+<span class="fc" id="L124">        String hash = RequestFingerprint.hash(key, value.toPlainString());</span>
+<span class="fc" id="L125">        authorizePin(</span>
+                user,
+                pin,
+                true,
+                () -&gt; {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">                    if (operations.replay(user, &quot;SANDBOX_CREDIT&quot;, key, hash) != null) return;</span>
+<span class="fc" id="L131">                    var balance = wallets.find(user).orElseThrow().balance();</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">                    if (balance.add(value).compareTo(new BigDecimal(&quot;1000000.00&quot;)) &gt; 0)</span>
+<span class="nc" id="L133">                        throw DomainException.conflict(&quot;SANDBOX_BALANCE_LIMIT&quot;, &quot;模拟充值后余额不可超过100万元&quot;);</span>
+<span class="fc" id="L134">                    long entry =</span>
+<span class="fc" id="L135">                            wallets.post(</span>
+                                    user,
+                                    &quot;CREDIT&quot;,
+<span class="fc" id="L138">                                    &quot;CREDIT:&quot; + UUID.randomUUID(),</span>
+                                    value,
+<span class="fc" id="L140">                                    clock.instant());</span>
+<span class="fc" id="L141">                    operations.remember(user, &quot;SANDBOX_CREDIT&quot;, key, hash, entry, clock.instant());</span>
+<span class="fc" id="L142">                    audit(user, &quot;SANDBOX_CREDIT&quot;);</span>
+<span class="fc" id="L143">                });</span>
+<span class="fc" id="L144">        return get(user);</span>
+    }
+
+    public void pay(long user, String pin, PaymentGateway.Command command) {
+<span class="fc" id="L148">        authorizePin(</span>
+                user,
+                pin,
+                true,
+                () -&gt; {
+<span class="fc" id="L153">                    var channel = channels.getObject();</span>
+<span class="fc" id="L154">                    var result = channel.query(command);</span>
+<span class="fc" id="L155">                    var prior = wallets.byReference(&quot;PAYMENT:&quot; + command.outTradeNo());</span>
+                    // The trade number is the debit idempotency key, including retries after lost
+                    // responses.
+<span class="fc bfc" id="L158" title="All 2 branches covered.">                    if (prior.isPresent()) {</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">                        if (prior.get().userId() != user</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">                                || result.state() != PaymentGateway.State.PAID</span>
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">                                || prior.get().amount().negate().compareTo(command.amount()) != 0)</span>
+<span class="nc" id="L162">                            throw DomainException.conflict(</span>
+                                    &quot;SANDBOX_LEDGER_MISMATCH&quot;, &quot;交易与钱包流水不一致，请联系管理员&quot;);
+<span class="fc" id="L164">                        return;</span>
+                    }
+<span class="fc bfc" id="L166" title="All 2 branches covered.">                    if (result.state() != PaymentGateway.State.PENDING</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">                            || !command.expiresAt().isAfter(clock.instant()))</span>
+<span class="fc" id="L168">                        throw DomainException.conflict(&quot;ORDER_NOT_PAYABLE&quot;, &quot;交易已结束、已到期或状态待确认&quot;);</span>
+<span class="pc bpc" id="L169" title="2 of 4 branches missed.">                    if (result.amount() == null || result.amount().compareTo(command.amount()) != 0)</span>
+<span class="nc" id="L170">                        throw DomainException.conflict(&quot;SANDBOX_AMOUNT_MISMATCH&quot;, &quot;渠道金额与订单不一致，未扣款&quot;);</span>
+<span class="fc" id="L171">                    var balance = wallets.find(user).orElseThrow().balance();</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">                    if (balance.compareTo(command.amount()) &lt; 0)</span>
+<span class="fc" id="L173">                        throw DomainException.conflict(</span>
+                                &quot;SANDBOX_INSUFFICIENT_FUNDS&quot;, &quot;沙箱余额不足，请先模拟充值&quot;);
+                    // Both use this same database transaction. A failed/closed channel rolls back
+                    // the debit.
+<span class="fc" id="L177">                    channel.simulate(command);</span>
+<span class="fc" id="L178">                    wallets.post(</span>
+                            user,
+                            &quot;PAYMENT&quot;,
+<span class="fc" id="L181">                            &quot;PAYMENT:&quot; + command.outTradeNo(),</span>
+<span class="fc" id="L182">                            command.amount().negate(),</span>
+<span class="fc" id="L183">                            clock.instant());</span>
+<span class="fc" id="L184">                    audit(user, &quot;SANDBOX_PAYMENT_AUTHORIZED&quot;);</span>
+<span class="fc" id="L185">                });</span>
+<span class="fc" id="L186">    }</span>
+
+    private void authorizePin(long user, String pin, boolean upgradeLegacyPin, Runnable action) {
+<span class="fc" id="L189">        enabled();</span>
+<span class="fc" id="L190">        DomainException failure =</span>
+<span class="fc" id="L191">                tx.execute(</span>
+                        status -&gt; {
+<span class="fc" id="L193">                            users.lock(user);</span>
+<span class="fc" id="L194">                            var wallet =</span>
+<span class="fc" id="L195">                                    wallets.find(user)</span>
+<span class="fc" id="L196">                                            .orElseThrow(</span>
+                                                    () -&gt;
+<span class="nc" id="L198">                                                            DomainException.conflict(</span>
+                                                                    &quot;PIN_NOT_SET&quot;, &quot;请先设置沙箱支付密码&quot;));
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">                            if (wallet.pinHash() == null)</span>
+<span class="nc" id="L201">                                throw DomainException.conflict(&quot;PIN_NOT_SET&quot;, &quot;请先设置沙箱支付密码&quot;);</span>
+<span class="fc" id="L202">                            var error =</span>
+<span class="fc" id="L203">                                    authenticate(</span>
+                                            wallet,
+<span class="fc" id="L205">                                            () -&gt; pins.matches(user, pin, wallet.pinHash()));</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">                            if (error != null) return error;</span>
+<span class="pc bpc" id="L207" title="1 of 4 branches missed.">                            if (upgradeLegacyPin &amp;&amp; pins.needsUpgrade(wallet.pinHash())) {</span>
+<span class="nc" id="L208">                                wallets.setPin(user, pins.encode(user, pin));</span>
+                            }
+<span class="fc" id="L210">                            action.run();</span>
+<span class="fc" id="L211">                            return null;</span>
+                        });
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (failure != null) throw failure;</span>
+<span class="fc" id="L214">    }</span>
+
+    private DomainException authenticate(Account wallet, BooleanSupplier credentialsMatch) {
+<span class="fc" id="L217">        var now = clock.instant();</span>
+<span class="fc bfc" id="L218" title="All 4 branches covered.">        if (wallet.lockedUntil() != null &amp;&amp; wallet.lockedUntil().isAfter(now)) return locked();</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        int failures = wallet.lockedUntil() == null ? wallet.failures() : 0;</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">        if (!credentialsMatch.getAsBoolean()) {</span>
+<span class="fc" id="L221">            failures++;</span>
+<span class="fc" id="L222">            wallets.authentication(</span>
+<span class="fc" id="L223">                    wallet.userId(),</span>
+                    failures,
+<span class="fc bfc" id="L225" title="All 2 branches covered.">                    failures &gt;= MAX_FAILURES ? now.plus(LOCK_DURATION) : null);</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">            return failures &gt;= MAX_FAILURES</span>
+<span class="fc" id="L227">                    ? locked()</span>
+<span class="fc" id="L228">                    : new DomainException(</span>
+                            DomainException.Kind.FORBIDDEN,
+                            &quot;SANDBOX_CREDENTIAL_INVALID&quot;,
+                            &quot;密码不正确，剩余尝试次数：&quot; + (MAX_FAILURES - failures));
+        }
+<span class="fc" id="L233">        wallets.authentication(wallet.userId(), 0, null);</span>
+<span class="fc" id="L234">        return null;</span>
+    }
+
+    private static DomainException locked() {
+<span class="fc" id="L238">        return new DomainException(</span>
+                DomainException.Kind.RATE_LIMITED, &quot;SANDBOX_WALLET_LOCKED&quot;, &quot;验证错误过多，沙箱支付已锁定15分钟&quot;);
+    }
+
+    private WalletView view(Account wallet) {
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        if (wallet == null) return new WalletView(false, &quot;0.00&quot;, &quot;CNY&quot;, MAX_FAILURES, null);</span>
+<span class="fc" id="L244">        boolean activeLock =</span>
+<span class="pc bpc" id="L245" title="1 of 4 branches missed.">                wallet.lockedUntil() != null &amp;&amp; wallet.lockedUntil().isAfter(clock.instant());</span>
+<span class="pc bpc" id="L246" title="1 of 4 branches missed.">        int failures = wallet.lockedUntil() != null &amp;&amp; !activeLock ? 0 : wallet.failures();</span>
+<span class="fc" id="L247">        return new WalletView(</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">                wallet.pinHash() != null,</span>
+<span class="fc" id="L249">                wallet.balance().toPlainString(),</span>
+                &quot;CNY&quot;,
+                MAX_FAILURES - failures,
+<span class="fc bfc" id="L252" title="All 2 branches covered.">                activeLock ? wallet.lockedUntil() : null);</span>
+    }
+
+    private static void validatePin(String pin, String confirmation) {
+<span class="pc bpc" id="L256" title="3 of 6 branches missed.">        if (pin == null || !pin.matches(&quot;[0-9]{6}&quot;) || !pin.equals(confirmation))</span>
+<span class="nc" id="L257">            throw DomainException.invalid(&quot;SANDBOX_PIN_FORMAT&quot;, &quot;沙箱支付密码须为6位数字，且两次输入一致&quot;);</span>
+<span class="fc" id="L258">    }</span>
+
+    private void enabled() {
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">        if (!Set.of(&quot;MOCK&quot;, &quot;WIREMOCK&quot;).contains(gateway.provider()))</span>
+<span class="nc" id="L262">            throw DomainException.missing();</span>
+<span class="fc" id="L263">    }</span>
+
+    private void audit(long user, String action) {
+<span class="fc" id="L266">        operations.audit(user, action, &quot;SANDBOX_WALLET&quot;, user, &quot;Sandbox only&quot;, clock.instant());</span>
+<span class="fc" id="L267">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

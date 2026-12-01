@@ -1,0 +1,46 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< com.holidaybooking:backend >---------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ backend ---
+[INFO] Copying 2 resources from src\main\resources to target\p3-verified-build\classes
+[INFO] Copying 7 resources from src\main\resources to target\p3-verified-build\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 104 source files with javac [debug parameters release 21] to target\p3-verified-build\classes
+[INFO] ��������·���з�����һ����������������������
+  ��ע�����δ�����а�� javac ���ܻ������ע�����
+  �������ٰ�����ָ����һ��������� (-processor)��
+  ��ָ��������·�� (--processor-path, --processor-module-path)��
+  ����ʽ��������ע���� (-proc:only, -proc:full)��
+  ��ʹ�� -Xlint:-options ���ش���Ϣ��
+  ��ʹ�� -proc:none ������ע�����
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[12,35] �����org.eclipse.angus.mail.smtp������
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[13,35] �����org.eclipse.angus.mail.smtp������
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[14,35] �����org.eclipse.angus.mail.smtp������
+[INFO] 3 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.257 s
+[INFO] Finished at: 2026-11-23T23:53:23+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.15.0:compile (default-compile) on project backend: Compilation failure: Compilation failure: 
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[12,35] �����org.eclipse.angus.mail.smtp������
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[13,35] �����org.eclipse.angus.mail.smtp������
+[ERROR] /D:/PycharmProjects/Holiday-Booking/backend/src/main/java/com/holidaybooking/backend/mail/infrastructure/ConfiguredEmailSender.java:[14,35] �����org.eclipse.angus.mail.smtp������
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

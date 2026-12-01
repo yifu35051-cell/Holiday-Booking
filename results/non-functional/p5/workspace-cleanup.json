@@ -1,0 +1,17 @@
+{
+  "removed_bytes": 411945761,
+  "removed": [
+    {"artifact": "backend/target/p3-fixture-build/backend-0.0.1-SNAPSHOT.jar", "bytes": 114217691},
+    {"artifact": "backend/target/p3-prepared-build/backend-0.0.1-SNAPSHOT.jar", "bytes": 114212152},
+    {"artifact": "backend/target/validation-repository", "description": "271 untracked Maven JAR copies with SHA-256 equal to the primary cache", "bytes": 183515918}
+  ],
+  "free_d_bytes_after": 91050774528,
+  "docker_virtual_disk": {
+    "path": "D:/Docker/DockerDesktopWSL/disk/docker_data.vhdx",
+    "allocated_bytes": 13942915072,
+    "historical_baseline": "Unobserved",
+    "docker_reclaimable_bytes": "Unavailable because the Docker Desktop daemon denied this session"
+  },
+  "retained": ["Main backend JAR", "Installed frontend dependencies", "Test results", "Tracked frontend npm cache", "Docker images and volumes"],
+  "permission_limit": "Automatic approval rejected recursive workspace deletion. The recorded cleanup targeted individually validated files. Docker cache cleanup remains pending."
+}

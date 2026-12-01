@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxEventDispatcher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">SandboxEventDispatcher.java</span></div><h1>SandboxEventDispatcher.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import tools.jackson.databind.ObjectMapper;
+
+import java.net.URI;
+import java.net.http.*;
+import java.time.*;
+
+/** At-least-once callbacks with committed leases, bounded retries and manual-review state. */
+@Component
+<span class="nc" id="L23">@Slf4j</span>
+@ConditionalOnProperty(name = &quot;booking.payment-mode&quot;, havingValue = &quot;wiremock&quot;)
+public class SandboxEventDispatcher {
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+    private final BookingProperties settings;
+    private final SandboxEventSignature signatures;
+    private final ObjectMapper json;
+    private final URI callback;
+<span class="nc" id="L33">    private final HttpClient client =</span>
+<span class="nc" id="L34">            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();</span>
+
+    public SandboxEventDispatcher(
+            JdbcClient jdbc,
+            TransactionTemplate tx,
+            Clock clock,
+            BookingProperties settings,
+            SandboxEventSignature signatures,
+            ObjectMapper json,
+<span class="nc" id="L43">            @Value(&quot;${booking.wiremock.base-url}&quot;) String origin) {</span>
+<span class="nc" id="L44">        this.jdbc = jdbc;</span>
+<span class="nc" id="L45">        this.tx = tx;</span>
+<span class="nc" id="L46">        this.clock = clock;</span>
+<span class="nc" id="L47">        this.settings = settings;</span>
+<span class="nc" id="L48">        this.signatures = signatures;</span>
+<span class="nc" id="L49">        this.json = json;</span>
+<span class="nc" id="L50">        callback = URI.create(origin).resolve(&quot;/api/v1/payment-callbacks/wiremock&quot;);</span>
+<span class="nc" id="L51">    }</span>
+
+<span class="nc" id="L53">    private record Event(long id, String outTradeNo, int attempts, String sourceTrace) {}</span>
+
+<span class="nc" id="L55">    private record Payload(String outTradeNo) {}</span>
+
+    @Scheduled(fixedDelayString = &quot;${booking.wiremock.event-delay-ms:3000}&quot;)
+    public void dispatch() {
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (!settings.isJobsEnabled()) return;</span>
+<span class="nc" id="L60">        jdbc.sql(</span>
+                        &quot;update sandbox_payment_event set state='REVIEW',lease_until=null where&quot;
+                            + &quot; state='SENDING' and attempts&gt;=8 and lease_until&lt;?&quot;)
+<span class="nc" id="L63">                .param(JdbcTime.write(clock.instant()))</span>
+<span class="nc" id="L64">                .update();</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        for (int index = 0; index &lt; 20; index++) {</span>
+<span class="nc" id="L66">            var now = clock.instant();</span>
+<span class="nc" id="L67">            Event event =</span>
+<span class="nc" id="L68">                    tx.execute(</span>
+                            status -&gt; {
+<span class="nc" id="L70">                                var row =</span>
+<span class="nc" id="L71">                                        jdbc.sql(</span>
+                                                        &quot;select&quot;
+                                                            + &quot; id,out_trade_no,attempts,source_trace&quot;
+                                                            + &quot; from sandbox_payment_event where&quot;
+                                                            + &quot; (state='READY' and&quot;
+                                                            + &quot; next_attempt_at&lt;=?) or&quot;
+                                                            + &quot; (state='SENDING' and lease_until&lt;?)&quot;
+                                                            + &quot; order by id limit 1 for update skip&quot;
+                                                            + &quot; locked&quot;)
+<span class="nc" id="L80">                                                .params(JdbcTime.write(now), JdbcTime.write(now))</span>
+<span class="nc" id="L81">                                                .query(</span>
+                                                        (rs, n) -&gt;
+<span class="nc" id="L83">                                                                new Event(</span>
+<span class="nc" id="L84">                                                                        rs.getLong(1),</span>
+<span class="nc" id="L85">                                                                        rs.getString(2),</span>
+<span class="nc" id="L86">                                                                        rs.getInt(3),</span>
+<span class="nc" id="L87">                                                                        rs.getString(4)))</span>
+<span class="nc" id="L88">                                                .optional();</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                                if (row.isEmpty()) return null;</span>
+<span class="nc" id="L90">                                var value = row.get();</span>
+<span class="nc" id="L91">                                jdbc.sql(</span>
+                                                &quot;update sandbox_payment_event set&quot;
+                                                    + &quot; state='SENDING',attempts=attempts+1,lease_until=?&quot;
+                                                    + &quot; where id=?&quot;)
+<span class="nc" id="L95">                                        .params(JdbcTime.write(now.plusSeconds(30)), value.id())</span>
+<span class="nc" id="L96">                                        .update();</span>
+<span class="nc" id="L97">                                return value;</span>
+                            });
+<span class="nc bnc" id="L99" title="All 2 branches missed.">            if (event == null) return;</span>
+<span class="nc" id="L100">            boolean success = false;</span>
+<span class="nc" id="L101">            try (var trace =</span>
+<span class="nc" id="L102">                    org.slf4j.MDC.putCloseable(</span>
+                            &quot;traceId&quot;,
+<span class="nc" id="L104">                            java.util.Objects.toString(</span>
+<span class="nc" id="L105">                                    event.sourceTrace(), java.util.UUID.randomUUID().toString()))) {</span>
+<span class="nc" id="L106">                byte[] body = json.writeValueAsBytes(new Payload(event.outTradeNo()));</span>
+<span class="nc" id="L107">                String timestamp = Long.toString(now.getEpochSecond());</span>
+<span class="nc" id="L108">                var request =</span>
+<span class="nc" id="L109">                        HttpRequest.newBuilder(callback)</span>
+<span class="nc" id="L110">                                .timeout(Duration.ofSeconds(10))</span>
+<span class="nc" id="L111">                                .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="nc" id="L112">                                .header(&quot;X-Sandbox-Time&quot;, timestamp)</span>
+<span class="nc" id="L113">                                .header(&quot;X-Sandbox-Signature&quot;, signatures.sign(timestamp, body))</span>
+<span class="nc" id="L114">                                .POST(HttpRequest.BodyPublishers.ofByteArray(body))</span>
+<span class="nc" id="L115">                                .build();</span>
+<span class="nc" id="L116">                success =</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">                        client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()</span>
+                                == 204;
+<span class="nc" id="L119">            } catch (InterruptedException exception) {</span>
+<span class="nc" id="L120">                Thread.currentThread().interrupt();</span>
+<span class="nc" id="L121">            } catch (Exception exception) {</span>
+<span class="nc" id="L122">                log.warn(&quot;Sandbox callback deferred event={}&quot;, event.id());</span>
+<span class="nc" id="L123">            }</span>
+<span class="nc bnc" id="L124" title="All 4 branches missed.">            String state = success ? &quot;SENT&quot; : event.attempts() &gt;= 7 ? &quot;REVIEW&quot; : &quot;READY&quot;;</span>
+<span class="nc" id="L125">            long delay = Math.min(1800, 5L &lt;&lt; Math.min(event.attempts(), 8));</span>
+<span class="nc" id="L126">            jdbc.sql(</span>
+                            &quot;update sandbox_payment_event set&quot;
+                                + &quot; state=?,next_attempt_at=?,lease_until=null where id=? and&quot;
+                                + &quot; state='SENDING' and attempts=?&quot;)
+<span class="nc" id="L130">                    .params(</span>
+                            state,
+<span class="nc" id="L132">                            JdbcTime.write(clock.instant().plusSeconds(delay)),</span>
+<span class="nc" id="L133">                            event.id(),</span>
+<span class="nc" id="L134">                            event.attempts() + 1)</span>
+<span class="nc" id="L135">                    .update();</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">            if (Thread.currentThread().isInterrupted()) return;</span>
+        }
+<span class="nc" id="L138">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

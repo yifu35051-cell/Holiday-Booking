@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "target": "http://127.0.0.1:18088",
+  "utc": "2026-11-24T11:05:44.154370+00:00",
+  "room_type": "1",
+  "room": "1",
+  "booking": "1",
+  "payment_order": "1",
+  "payment_attempt": "1",
+  "trade": "HB8746f4ba5cc24cc79a1a775d7ab67be7",
+  "provider": "WIREMOCK",
+  "quoted_amount": "199.00",
+  "authorization_response": "PENDING",
+  "booking_after_async_confirmation": "CONFIRMED",
+  "wallet_debits": 1,
+  "balance_after_authorization_replay": "801.00",
+  "fresh_session_read": "PASS",
+  "configured_published_ports": [
+    18088
+  ],
+  "smtp_recipient_scope": "Reserved test domain only"
+}

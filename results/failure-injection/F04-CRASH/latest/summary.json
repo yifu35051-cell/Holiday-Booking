@@ -1,0 +1,11 @@
+{
+    "caseId":  "F04-CRASH",
+    "status":  "PASS",
+    "message":  "Automated acceptance checks passed. See the API, database, WireMock and worker evidence in this run.",
+    "project":  "hb-acceptance-20261125-172244-470-31036",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T09:22:44.4906333Z",
+    "finishedUtc":  "2026-11-25T09:25:57.4208629Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

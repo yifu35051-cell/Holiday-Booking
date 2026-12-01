@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManagementController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.management.api</a> &gt; <span class="el_source">ManagementController.java</span></div><h1>ManagementController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.management.api;
+
+import com.holidaybooking.backend.booking.application.BookingService;
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.catalog.application.CatalogService;
+import com.holidaybooking.backend.identity.application.IdentityService;
+import com.holidaybooking.backend.identity.domain.UserAccount;
+import com.holidaybooking.backend.management.application.AuditService;
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.notification.application.NotificationService;
+import com.holidaybooking.backend.payment.application.PaymentService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import com.holidaybooking.backend.shared.application.PageResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 后台操作入口，集中执行员工与管理员的权限限制，并委托应用服务处理业务。 */
+@RestController
+@RequestMapping(&quot;/api/v1/admin&quot;)
+@RequiredArgsConstructor
+@PreAuthorize(&quot;hasAnyRole('STAFF','ADMIN')&quot;)
+public class ManagementController {
+    private final CatalogService catalog;
+    private final BookingService bookings;
+    private final MembershipService memberships;
+    private final IdentityService identity;
+    private final PaymentService payments;
+    private final NotificationService notifications;
+    private final AuditService audits;
+
+    /** 新房型默认启用；停用状态通过更新接口显式维护。 */
+<span class="fc" id="L39">    public record CreateTypeInput(</span>
+            @NotBlank @Size(max = 100) String name,
+            @NotNull @Size(max = 2000) String description,
+            @Min(1) @Max(20) int capacity,
+            @NotNull @DecimalMin(&quot;0.01&quot;) BigDecimal basePrice) {}
+
+<span class="nc" id="L45">    public record TypeInput(</span>
+            @NotBlank @Size(max = 100) String name,
+            @NotNull @Size(max = 2000) String description,
+            @Min(1) @Max(20) int capacity,
+            @NotNull @DecimalMin(&quot;0.01&quot;) BigDecimal basePrice,
+            boolean active) {}
+
+<span class="nc" id="L52">    public record RoomInput(@Positive long roomTypeId, @NotBlank @Size(max = 30) String number) {}</span>
+
+<span class="nc" id="L54">    public record Active(boolean active) {}</span>
+
+<span class="nc" id="L56">    public record RateInput(</span>
+            @NotNull LocalDate start,
+            @NotNull LocalDate end,
+            @NotNull @DecimalMin(&quot;0.01&quot;) BigDecimal price) {}
+
+<span class="nc" id="L61">    public record BlockInput(</span>
+            @NotNull LocalDate start,
+            @NotNull LocalDate end,
+            @NotBlank @Size(max = 500) String reason) {}
+
+<span class="nc" id="L66">    public record PlanInput(</span>
+            @NotBlank @Size(max = 100) String name,
+            @NotNull @DecimalMin(&quot;0.01&quot;) BigDecimal fee,
+            @NotNull BigDecimal discountRatio,
+            @Min(1) @Max(3650) int durationDays) {}
+
+<span class="fc" id="L72">    public record RoleInput(@NotNull UserAccount.Role role) {}</span>
+
+<span class="nc" id="L74">    public record Review(@NotBlank @Size(max = 1000) String note) {}</span>
+
+<span class="nc" id="L76">    public record Retry(boolean acknowledgeUnknown) {}</span>
+
+    private static long actor(Authentication authentication) {
+<span class="fc" id="L79">        return Long.parseLong(authentication.getName());</span>
+    }
+
+    @GetMapping(&quot;/room-types&quot;)
+    public ApiResponse&lt;List&lt;CatalogService.TypeView&gt;&gt; types() {
+<span class="fc" id="L84">        return ApiResponse.of(catalog.types(true));</span>
+    }
+
+    @PostMapping(&quot;/room-types&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;CatalogService.TypeView&gt; createType(
+            Authentication authentication, @Valid @RequestBody CreateTypeInput request) {
+<span class="fc" id="L91">        return ApiResponse.of(</span>
+<span class="fc" id="L92">                catalog.createType(</span>
+<span class="fc" id="L93">                        actor(authentication),</span>
+<span class="fc" id="L94">                        request.name(),</span>
+<span class="fc" id="L95">                        request.description(),</span>
+<span class="fc" id="L96">                        request.capacity(),</span>
+<span class="fc" id="L97">                        request.basePrice()));</span>
+    }
+
+    @PutMapping(&quot;/room-types/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;CatalogService.TypeView&gt; updateType(
+            Authentication authentication,
+            @PathVariable long id,
+            @Valid @RequestBody TypeInput request) {
+<span class="nc" id="L106">        return ApiResponse.of(</span>
+<span class="nc" id="L107">                catalog.updateType(</span>
+<span class="nc" id="L108">                        actor(authentication),</span>
+                        id,
+<span class="nc" id="L110">                        request.name(),</span>
+<span class="nc" id="L111">                        request.description(),</span>
+<span class="nc" id="L112">                        request.capacity(),</span>
+<span class="nc" id="L113">                        request.basePrice(),</span>
+<span class="nc" id="L114">                        request.active()));</span>
+    }
+
+    @PutMapping(&quot;/room-types/{id}/rates&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;Void&gt; rates(
+            Authentication authentication,
+            @PathVariable long id,
+            @Valid @RequestBody RateInput request) {
+<span class="nc" id="L123">        catalog.rates(</span>
+<span class="nc" id="L124">                actor(authentication),</span>
+                id,
+<span class="nc" id="L126">                new Stay(request.start(), request.end()),</span>
+<span class="nc" id="L127">                request.price());</span>
+<span class="nc" id="L128">        return ApiResponse.of(null);</span>
+    }
+
+    @GetMapping(&quot;/rooms&quot;)
+    public ApiResponse&lt;List&lt;CatalogService.RoomView&gt;&gt; rooms(@RequestParam long roomTypeId) {
+<span class="nc" id="L133">        return ApiResponse.of(catalog.rooms(roomTypeId));</span>
+    }
+
+    @PostMapping(&quot;/rooms&quot;)
+    public ApiResponse&lt;CatalogService.RoomView&gt; room(
+            Authentication authentication, @Valid @RequestBody RoomInput request) {
+<span class="nc" id="L139">        return ApiResponse.of(</span>
+<span class="nc" id="L140">                catalog.createRoom(actor(authentication), request.roomTypeId(), request.number()));</span>
+    }
+
+    @PatchMapping(&quot;/rooms/{id}/active&quot;)
+    public ApiResponse&lt;CatalogService.RoomView&gt; active(
+            Authentication authentication, @PathVariable long id, @RequestBody Active request) {
+<span class="nc" id="L146">        return ApiResponse.of(catalog.activate(actor(authentication), id, request.active()));</span>
+    }
+
+    @DeleteMapping(&quot;/rooms/{id}&quot;)
+    public ApiResponse&lt;CatalogService.RoomView&gt; retire(
+            Authentication authentication, @PathVariable long id) {
+<span class="nc" id="L152">        return ApiResponse.of(catalog.activate(actor(authentication), id, false));</span>
+    }
+
+    @GetMapping(&quot;/rooms/{id}/blocks&quot;)
+    public ApiResponse&lt;List&lt;Map&lt;String, Object&gt;&gt;&gt; blocks(@PathVariable long id) {
+<span class="nc" id="L157">        return ApiResponse.of(catalog.blocks(id));</span>
+    }
+
+    @PostMapping(&quot;/rooms/{id}/blocks&quot;)
+    public ApiResponse&lt;String&gt; block(
+            Authentication authentication,
+            @PathVariable long id,
+            @Valid @RequestBody BlockInput request) {
+<span class="nc" id="L165">        return ApiResponse.of(</span>
+<span class="nc" id="L166">                catalog.block(</span>
+<span class="nc" id="L167">                        actor(authentication),</span>
+                        id,
+<span class="nc" id="L169">                        new Stay(request.start(), request.end()),</span>
+<span class="nc" id="L170">                        request.reason()));</span>
+    }
+
+    @DeleteMapping(&quot;/room-blocks/{id}&quot;)
+    public ApiResponse&lt;Void&gt; unblock(Authentication authentication, @PathVariable long id) {
+<span class="nc" id="L175">        catalog.unblock(actor(authentication), id);</span>
+<span class="nc" id="L176">        return ApiResponse.of(null);</span>
+    }
+
+    @GetMapping(&quot;/bookings&quot;)
+    public ApiResponse&lt;PageResult&lt;BookingService.BookingSummary&gt;&gt; list(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) Booking.Status status,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L187">        return ApiResponse.of(bookings.list(userId, status, from, to, page, size));</span>
+    }
+
+    @GetMapping(&quot;/bookings/{id}&quot;)
+    public ApiResponse&lt;BookingService.BookingView&gt; booking(
+            Authentication authentication, @PathVariable long id) {
+<span class="nc" id="L193">        return ApiResponse.of(bookings.get(actor(authentication), id, true));</span>
+    }
+
+    @PostMapping(&quot;/membership-plans&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;MembershipService.PlanView&gt; plan(
+            Authentication authentication, @Valid @RequestBody PlanInput request) {
+<span class="nc" id="L200">        return ApiResponse.of(</span>
+<span class="nc" id="L201">                memberships.createPlan(</span>
+<span class="nc" id="L202">                        actor(authentication),</span>
+<span class="nc" id="L203">                        request.name(),</span>
+<span class="nc" id="L204">                        request.fee(),</span>
+<span class="nc" id="L205">                        request.discountRatio(),</span>
+<span class="nc" id="L206">                        request.durationDays()));</span>
+    }
+
+    @DeleteMapping(&quot;/membership-plans/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;Void&gt; retirePlan(Authentication authentication, @PathVariable long id) {
+<span class="nc" id="L212">        memberships.retirePlan(actor(authentication), id);</span>
+<span class="nc" id="L213">        return ApiResponse.of(null);</span>
+    }
+
+    @PutMapping(&quot;/users/{id}/role&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;IdentityService.UserView&gt; role(
+            Authentication authentication,
+            @PathVariable long id,
+            @Valid @RequestBody RoleInput request) {
+<span class="fc" id="L222">        return ApiResponse.of(identity.changeRole(actor(authentication), id, request.role()));</span>
+    }
+
+    @GetMapping(&quot;/users&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;PageResult&lt;IdentityService.UserView&gt;&gt; users(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L230">        return ApiResponse.of(identity.list(page, size));</span>
+    }
+
+    @GetMapping(&quot;/payment-exceptions&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;List&lt;Map&lt;String, Object&gt;&gt;&gt; exceptions(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L238">        return ApiResponse.of(payments.exceptions(page, size));</span>
+    }
+
+    @PostMapping(&quot;/payment-exceptions/{id}/review&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;Void&gt; review(
+            Authentication authentication,
+            @PathVariable long id,
+            @Valid @RequestBody Review request) {
+<span class="nc" id="L247">        payments.reviewException(actor(authentication), id, request.note());</span>
+<span class="nc" id="L248">        return ApiResponse.of(null);</span>
+    }
+
+    @GetMapping(&quot;/notifications&quot;)
+    public ApiResponse&lt;List&lt;NotificationService.TaskView&gt;&gt; notifications(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L255">        return ApiResponse.of(notifications.list(page, size));</span>
+    }
+
+    @PostMapping(&quot;/notifications/{id}/retry&quot;)
+    public ApiResponse&lt;Void&gt; retry(
+            Authentication authentication, @PathVariable long id, @RequestBody Retry request) {
+<span class="nc" id="L261">        notifications.retry(actor(authentication), id, request.acknowledgeUnknown());</span>
+<span class="nc" id="L262">        return ApiResponse.of(null);</span>
+    }
+
+    @GetMapping(&quot;/audit-logs&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ApiResponse&lt;List&lt;AuditService.AuditView&gt;&gt; audit(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L270">        return ApiResponse.of(audits.list(page, size));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

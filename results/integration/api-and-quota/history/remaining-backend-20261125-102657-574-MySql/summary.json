@@ -1,0 +1,12 @@
+{
+    "suite":  "MySql",
+    "status":  "PASS",
+    "message":  "All selected cases passed; counts are from freshly generated Surefire XML.",
+    "classes":  "RemainingApiIntegrationTest",
+    "startedUtc":  "2026-11-25T02:26:57.5746837Z",
+    "finishedUtc":  "2026-11-25T02:27:51.1240660Z",
+    "tests":  5,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0
+}

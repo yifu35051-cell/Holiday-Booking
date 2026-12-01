@@ -1,0 +1,12 @@
+{
+  "caseId": "NF-01-TARGET",
+  "scope": "stack",
+  "project": "hb-nf01-ba744b73c23f2899",
+  "version": "local-v1",
+  "started_utc": "2026-11-25T10:29:22.445455+00:00",
+  "finished_utc": "2026-11-25T10:37:14.692373+00:00",
+  "status": "PASS",
+  "message": "Verified resource limits, balanced workload and HTTP thresholds.",
+  "resources_verified": true,
+  "cleanup": "removed"
+}

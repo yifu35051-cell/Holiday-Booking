@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxPinHasher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.application</a> &gt; <span class="el_source">SandboxPinHasher.java</span></div><h1>SandboxPinHasher.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.application;
+
+import com.holidaybooking.backend.shared.domain.DomainException;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/** Keeps the six-digit wallet PIN separate from authentication passwords and callback keys. */
+@Component
+public class SandboxPinHasher {
+    private static final String PREFIX = &quot;p1:&quot;;
+    private final PasswordEncoder bcrypt;
+
+<span class="fc" id="L23">    private record Pepper(String id, SecretKeySpec key) {</span>
+        String prefix() {
+<span class="fc" id="L25">            return PREFIX + id + &quot;:&quot;;</span>
+        }
+    }
+
+    private final Pepper current;
+    private final Pepper previous;
+
+    public SandboxPinHasher(
+            PasswordEncoder bcrypt,
+            @Value(&quot;${booking.wallet-pin-pepper:}&quot;) String configuredPepper,
+<span class="fc" id="L35">            @Value(&quot;${booking.wallet-pin-previous-pepper:}&quot;) String previousPepper) {</span>
+<span class="fc" id="L36">        this.bcrypt = bcrypt;</span>
+<span class="fc" id="L37">        current = loadPepper(configuredPepper);</span>
+<span class="fc" id="L38">        previous = loadPepper(previousPepper);</span>
+<span class="pc bpc" id="L39" title="2 of 6 branches missed.">        if (previous != null &amp;&amp; (current == null || previous.id().equals(current.id()))) {</span>
+<span class="nc" id="L40">            throw new IllegalArgumentException(&quot;Wallet PIN rotation requires two distinct keys&quot;);</span>
+        }
+<span class="fc" id="L42">    }</span>
+
+    public String encode(long user, String pin) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        return current == null</span>
+<span class="fc" id="L46">                ? bcrypt.encode(pin)</span>
+<span class="fc" id="L47">                : current.prefix() + bcrypt.encode(protect(current, user, pin));</span>
+    }
+
+    public boolean matches(long user, String pin, String stored) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!stored.startsWith(PREFIX)) return bcrypt.matches(pin, stored);</span>
+<span class="fc" id="L52">        Pepper match = current;</span>
+<span class="pc bpc" id="L53" title="1 of 4 branches missed.">        if (previous != null &amp;&amp; stored.startsWith(previous.prefix())) match = previous;</span>
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (match == null || !stored.startsWith(match.prefix())) {</span>
+<span class="fc" id="L55">            throw DomainException.unavailable(&quot;支付密码验证密钥暂不可用&quot;);</span>
+        }
+<span class="fc" id="L57">        return bcrypt.matches(protect(match, user, pin), stored.substring(match.prefix().length()));</span>
+    }
+
+    public boolean needsUpgrade(String stored) {
+<span class="fc bfc" id="L61" title="All 4 branches covered.">        return current != null &amp;&amp; !stored.startsWith(current.prefix());</span>
+    }
+
+    private static Pepper loadPepper(String text) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (text.isEmpty()) return null;</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (!text.matches(&quot;[0-9a-fA-F]{64}&quot;)) {</span>
+<span class="nc" id="L67">            throw new IllegalArgumentException(&quot;Wallet PIN keys must contain 64 hex digits&quot;);</span>
+        }
+<span class="fc" id="L69">        byte[] key = HexFormat.of().parseHex(text);</span>
+        try {
+<span class="fc" id="L71">            byte[] digest = MessageDigest.getInstance(&quot;SHA-256&quot;).digest(key);</span>
+<span class="fc" id="L72">            return new Pepper(</span>
+<span class="fc" id="L73">                    HexFormat.of().formatHex(digest, 0, 8), new SecretKeySpec(key, &quot;HmacSHA256&quot;));</span>
+<span class="nc" id="L74">        } catch (GeneralSecurityException failure) {</span>
+<span class="nc" id="L75">            throw new IllegalStateException(&quot;Wallet PIN key identifier unavailable&quot;, failure);</span>
+        }
+    }
+
+    private static String protect(Pepper pepper, long user, String pin) {
+        try {
+<span class="fc" id="L81">            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L82">            mac.init(pepper.key());</span>
+<span class="fc" id="L83">            byte[] input =</span>
+                    (&quot;holiday-booking:wallet-pin:&quot; + user + &quot;:&quot; + pin)
+<span class="fc" id="L85">                            .getBytes(StandardCharsets.UTF_8);</span>
+<span class="fc" id="L86">            return HexFormat.of().formatHex(mac.doFinal(input));</span>
+<span class="nc" id="L87">        } catch (GeneralSecurityException failure) {</span>
+<span class="nc" id="L88">            throw new IllegalStateException(&quot;Wallet PIN HMAC unavailable&quot;, failure);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

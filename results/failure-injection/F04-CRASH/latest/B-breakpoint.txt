@@ -1,0 +1,29 @@
+phase=B
+trade=HBcd9f14f3c43041f3b2244c8ca0e62804
+hitUtc=2026-11-25T09:25:14.893407700Z
+location=com.holidaybooking.backend.payment.infrastructure.SandboxEventDispatcher:124
+thread=scheduling-4
+workerSuspended=true
+eventId=6
+success=true
+  at com.holidaybooking.backend.payment.infrastructure.SandboxEventDispatcher.dispatch:124
+  at java.lang.invoke.LambdaForm$DMH/0x00007bcc2803cc00.invokeVirtual:-1
+  at java.lang.invoke.LambdaForm$MH/0x00007bcc28d19c00.invoke:-1
+  at java.lang.invoke.Invokers$Holder.invokeExact_MT:-1
+  at jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl:-1
+  at jdk.internal.reflect.DirectMethodHandleAccessor.invoke:-1
+  at java.lang.reflect.Method.invoke:-1
+  at org.springframework.scheduling.support.ScheduledMethodRunnable.runInternal:128
+  at org.springframework.scheduling.support.ScheduledMethodRunnable.lambda$run$1:122
+  at org.springframework.scheduling.support.ScheduledMethodRunnable$$Lambda/0x00007bcc28d10908.run:-1
+  at io.micrometer.observation.Observation.observe:569
+  at org.springframework.scheduling.support.ScheduledMethodRunnable.run:122
+  at org.springframework.scheduling.config.Task$OutcomeTrackingRunnable.run:88
+  at org.springframework.scheduling.support.DelegatingErrorHandlingRunnable.run:54
+  at java.util.concurrent.Executors$RunnableAdapter.call:-1
+  at java.util.concurrent.FutureTask.runAndReset:-1
+  at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run:-1
+  at java.util.concurrent.ThreadPoolExecutor.runWorker:-1
+  at java.util.concurrent.ThreadPoolExecutor$Worker.run:-1
+  at java.lang.Thread.runWith:-1
+  at java.lang.Thread.run:-1

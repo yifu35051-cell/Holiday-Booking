@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmailSender.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.domain</a> &gt; <span class="el_source">EmailSender.java</span></div><h1>EmailSender.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.domain;
+
+/** 邮件传输端口。区分已接受、模拟、可重试、未知和失败，避免将网络超时误判为未发送。 */
+public interface EmailSender {
+<span class="fc" id="L5">    enum Outcome {</span>
+<span class="fc" id="L6">        SENT,</span>
+<span class="fc" id="L7">        SIMULATED,</span>
+<span class="fc" id="L8">        RETRY,</span>
+<span class="fc" id="L9">        UNKNOWN,</span>
+<span class="fc" id="L10">        FAILED</span>
+    }
+
+<span class="fc" id="L13">    record Result(Outcome outcome, String detail) {}</span>
+
+    /** 发件身份由应用从登录账户生成；SMTP From仍使用已配置的服务发信地址。 */
+<span class="fc" id="L16">    record Message(String replyTo, String recipient, String subject, String body) {}</span>
+
+    Result sendMessage(Message message);
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

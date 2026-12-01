@@ -1,0 +1,30 @@
+[
+  {
+    "case": "HTTP 500 text/html",
+    "result": "PASS"
+  },
+  {
+    "case": "HTTP 502 text/plain",
+    "result": "PASS"
+  },
+  {
+    "case": "HTTP 503 application/json",
+    "result": "PASS"
+  },
+  {
+    "case": "HTTP 504 text/plain",
+    "result": "PASS"
+  },
+  {
+    "case": "Unexpected HTTP 200 is rejected",
+    "result": "PASS"
+  },
+  {
+    "case": "MySQL restart attempted even if outage assertion fails",
+    "result": "PASS"
+  },
+  {
+    "case": "MySQL-only reuses recorded WireMock order and debit",
+    "result": "PASS"
+  }
+]

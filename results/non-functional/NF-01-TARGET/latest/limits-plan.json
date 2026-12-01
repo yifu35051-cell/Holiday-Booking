@@ -1,0 +1,22 @@
+{
+  "scope": "stack",
+  "cpuset": "0-3",
+  "services": {
+    "backend": [
+      2.5,
+      4096
+    ],
+    "mysql": [
+      1,
+      3072
+    ],
+    "frontend": [
+      0.25,
+      256
+    ],
+    "wiremock": [
+      0.25,
+      768
+    ]
+  }
+}

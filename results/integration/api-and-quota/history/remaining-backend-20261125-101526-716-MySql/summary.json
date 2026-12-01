@@ -1,0 +1,12 @@
+{
+    "suite":  "MySql",
+    "status":  "BLOCKED",
+    "message":  "Environment blocked test execution. See maven-test.log for the exact dependency or Docker error.",
+    "classes":  "RemainingApiIntegrationTest",
+    "startedUtc":  "2026-11-25T02:15:26.7163025Z",
+    "finishedUtc":  "2026-11-25T02:15:53.3960958Z",
+    "tests":  5,
+    "failures":  0,
+    "errors":  5,
+    "skipped":  0
+}

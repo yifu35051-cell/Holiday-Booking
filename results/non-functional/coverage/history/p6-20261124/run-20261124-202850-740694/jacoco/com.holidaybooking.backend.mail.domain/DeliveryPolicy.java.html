@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeliveryPolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.domain</a> &gt; <span class="el_source">DeliveryPolicy.java</span></div><h1>DeliveryPolicy.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+
+/** 系统通知和个人邮件共用的投递结果策略，不依赖预订、账户或数据库任务模型。 */
+public final class DeliveryPolicy {
+    private DeliveryPolicy() {}
+
+<span class="fc" id="L10">    public record Update(String state, String detail, Instant nextAttempt, Instant deliveredAt) {}</span>
+
+    /** attempts包含本次尝试；首次失败后等待1、5、30分钟，第4次仍失败则停止。 */
+    public static Update next(int attempts, EmailSender.Result result, Instant now) {
+<span class="pc bpc" id="L14" title="1 of 2 branches missed.">        if (attempts &lt; 1) throw new IllegalArgumentException(&quot;Delivery attempts must be positive&quot;);</span>
+<span class="fc" id="L15">        String state = result.outcome().name();</span>
+<span class="fc" id="L16">        Instant next = now;</span>
+<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (result.outcome() == EmailSender.Outcome.RETRY) {</span>
+<span class="fc bfc" id="L18" title="All 2 branches covered.">            if (attempts &gt;= 4) state = &quot;FAILED&quot;;</span>
+<span class="fc" id="L19">            else next = now.plus(Duration.ofMinutes(new int[] {1, 5, 30}[attempts - 1]));</span>
+        }
+<span class="fc" id="L21">        boolean accepted =</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">                result.outcome() == EmailSender.Outcome.SENT</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">                        || result.outcome() == EmailSender.Outcome.SIMULATED;</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        return new Update(state, result.detail(), next, accepted ? now : null);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

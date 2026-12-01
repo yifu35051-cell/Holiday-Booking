@@ -1,0 +1,33 @@
+{
+  "timeUtc": "2026-11-23T15:53:55.556232+00:00",
+  "steps": [
+    {
+      "stage": "CONFIG",
+      "status": "PASSED"
+    },
+    {
+      "stage": "DNS",
+      "status": "PASSED"
+    },
+    {
+      "stage": "CONNECT_TLS",
+      "status": "PASSED",
+      "protocol": "TLSv1.3",
+      "certificateVerified": true
+    },
+    {
+      "stage": "AUTH",
+      "status": "PASSED",
+      "smtpCode": 235
+    }
+  ],
+  "deliveryConfirmed": false,
+  "host": "smtpdm.aliyun.com",
+  "port": 465,
+  "sender": "f***@mail.holidaybooking.online",
+  "recipient": null,
+  "mode": "authentication-only",
+  "authenticationConfirmed": true,
+  "sendStatus": "NOT_REQUESTED",
+  "status": "PASSED"
+}

@@ -1,0 +1,16 @@
+﻿{
+    "runId":  "java-20261125-105938-826-5a9676",
+    "module":  "Mail",
+    "dimension":  "unit",
+    "mavenExitCode":  0,
+    "status":  "PASSED：4 项",
+    "log":  "console.log",
+    "counts":  {
+                   "selected":  4,
+                   "passed":  4,
+                   "failed":  0,
+                   "unreported":  0,
+                   "setupFailed":  0,
+                   "skippedOrAborted":  0
+               }
+}

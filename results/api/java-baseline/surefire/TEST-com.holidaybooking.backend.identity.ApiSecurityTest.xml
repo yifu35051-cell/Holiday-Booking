@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.identity.ApiSecurityTest" time="36.979" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="staffCanReadBookingsButCannotChangePrices" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="1.82">
+    </testcase>
+  <testcase name="portalRoleIsCheckedBeforeCreatingSession" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="13.33">
+    </testcase>
+  <testcase name="anonymousAndCustomerRequestsCannotReachManagement" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="1.726">
+    </testcase>
+  <testcase name="loginRotatesSessionAndCsrfThenLogoutInvalidatesAuthentication" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="2.769">
+    </testcase>
+  <testcase name="invalidCredentialsAndMalformedInputHaveStableErrors" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="1.023">
+    </testcase>
+  <testcase name="staffAndAdminCannotUseCustomerBusinessRoutes" classname="com.holidaybooking.backend.identity.ApiSecurityTest" time="2.488">
+    </testcase>
+</testsuite>

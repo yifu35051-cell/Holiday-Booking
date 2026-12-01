@@ -1,0 +1,1 @@
+backend-1  | 2026-11-25T02:12:38.174Z  WARN 1 --- [holiday-booking] [0.0-8080-exec-9] c.h.b.p.application.PaymentService       : Payment channel deferred attempt=5 reason=UNAVAILABLE

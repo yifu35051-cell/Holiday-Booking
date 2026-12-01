@@ -1,0 +1,1 @@
+D:\MySQL\MySQL Server 8.0\bin\mysqld.exe  Ver 8.0.42 for Win64 on x86_64 (MySQL Community Server - GPL)

@@ -1,0 +1,12 @@
+{
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.shared.BackendApplicationTests",
+    "method" : "contextLoads",
+    "input" : "启动test profile，执行Flyway并装配Spring容器",
+    "expected" : "数据源和预订服务Bean存在，应用上下文成功启动",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "java.lang.IllegalStateException: Could not find a valid Docker environment. Please see logs and check configuration"
+  } ],
+  "startedAt" : "2026-11-23T12:05:02.800811900Z"
+}

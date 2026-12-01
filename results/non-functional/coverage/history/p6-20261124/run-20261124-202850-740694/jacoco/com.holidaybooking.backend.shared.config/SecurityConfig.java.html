@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.config</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.config;
+
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.identity.infrastructure.AccountUserDetailsService;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.*;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.*;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.session.*;
+import org.springframework.security.web.context.*;
+import org.springframework.security.web.csrf.*;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/** 统一配置会话认证、CSRF 和权限边界；每次请求重新读取角色，避免旧会话保留过期权限。 */
+@Configuration
+@EnableMethodSecurity
+@RequiredArgsConstructor
+public class SecurityConfig {
+    @Bean
+    PasswordEncoder passwordEncoder() {
+<span class="fc" id="L32">        return new BCryptPasswordEncoder(12);</span>
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(
+            AccountUserDetailsService details, PasswordEncoder encoder) {
+<span class="fc" id="L38">        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(details);</span>
+<span class="fc" id="L39">        provider.setPasswordEncoder(encoder);</span>
+<span class="fc" id="L40">        return new ProviderManager(provider);</span>
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+<span class="fc" id="L45">        return new HttpSessionSecurityContextRepository();</span>
+    }
+
+    @Bean
+    CsrfTokenRepository csrfTokenRepository() {
+<span class="fc" id="L50">        return new HttpSessionCsrfTokenRepository();</span>
+    }
+
+    @Bean
+    SessionAuthenticationStrategy sessionStrategy(CsrfTokenRepository csrf) {
+<span class="fc" id="L55">        return new CompositeSessionAuthenticationStrategy(</span>
+<span class="fc" id="L56">                List.of(</span>
+                        new ChangeSessionIdAuthenticationStrategy(),
+                        new CsrfAuthenticationStrategy(csrf)));
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            SecurityContextRepository contexts,
+            CsrfTokenRepository csrf,
+            IdentityRepository users)
+            throws Exception {
+<span class="fc" id="L68">        http.securityContext(c -&gt; c.securityContextRepository(contexts).requireExplicitSave(true))</span>
+<span class="fc" id="L69">                .csrf(</span>
+                        c -&gt;
+<span class="fc" id="L71">                                c.csrfTokenRepository(csrf)</span>
+<span class="fc" id="L72">                                        .csrfTokenRequestHandler(</span>
+                                                new CsrfTokenRequestAttributeHandler())
+<span class="fc" id="L74">                                        .ignoringRequestMatchers(</span>
+                                                &quot;/api/v1/payment-callbacks/alipay&quot;,
+                                                &quot;/api/v1/payment-callbacks/wiremock&quot;))
+<span class="fc" id="L77">                .authorizeHttpRequests(</span>
+                        a -&gt;
+<span class="fc" id="L79">                                a.requestMatchers(</span>
+                                                HttpMethod.GET,
+                                                &quot;/api/v1/auth/csrf&quot;,
+                                                &quot;/api/v1/room-types/**&quot;,
+                                                &quot;/api/v1/availability&quot;,
+                                                &quot;/api/v1/membership/plans&quot;,
+                                                &quot;/actuator/health&quot;,
+                                                &quot;/actuator/health/readiness&quot;,
+                                                &quot;/actuator/health/liveness&quot;)
+<span class="fc" id="L88">                                        .permitAll()</span>
+<span class="fc" id="L89">                                        .requestMatchers(</span>
+                                                HttpMethod.POST,
+                                                &quot;/api/v1/auth/register&quot;,
+                                                &quot;/api/v1/auth/login&quot;,
+                                                &quot;/api/v1/payment-callbacks/alipay&quot;,
+                                                &quot;/api/v1/payment-callbacks/wiremock&quot;)
+<span class="fc" id="L95">                                        .permitAll()</span>
+<span class="fc" id="L96">                                        .requestMatchers(</span>
+                                                &quot;/actuator/metrics/**&quot;,
+                                                &quot;/swagger-ui/**&quot;,
+                                                &quot;/swagger-ui.html&quot;,
+                                                &quot;/v3/api-docs/**&quot;)
+<span class="fc" id="L101">                                        .hasRole(&quot;ADMIN&quot;)</span>
+<span class="fc" id="L102">                                        .requestMatchers(</span>
+                                                &quot;/api/v1/quotes/**&quot;,
+                                                &quot;/api/v1/bookings/**&quot;,
+                                                &quot;/api/v1/booking-changes/**&quot;,
+                                                &quot;/api/v1/payments/**&quot;,
+                                                &quot;/api/v1/payment-orders/**&quot;,
+                                                &quot;/api/v1/refunds/**&quot;,
+                                                &quot;/api/v1/sandbox/**&quot;,
+                                                &quot;/api/v1/membership/purchases/**&quot;,
+                                                &quot;/api/v1/membership/me&quot;)
+<span class="fc" id="L112">                                        .hasRole(&quot;CUSTOMER&quot;)</span>
+<span class="fc" id="L113">                                        .requestMatchers(&quot;/api/v1/admin/**&quot;)</span>
+<span class="fc" id="L114">                                        .hasAnyRole(&quot;STAFF&quot;, &quot;ADMIN&quot;)</span>
+<span class="fc" id="L115">                                        .anyRequest()</span>
+<span class="fc" id="L116">                                        .authenticated())</span>
+<span class="fc" id="L117">                .exceptionHandling(</span>
+                        e -&gt;
+<span class="fc" id="L119">                                e.authenticationEntryPoint(</span>
+                                                (r, s, x) -&gt;
+<span class="fc" id="L121">                                                        error(s, 401, &quot;UNAUTHENTICATED&quot;, &quot;请先登录&quot;))</span>
+<span class="fc" id="L122">                                        .accessDeniedHandler(</span>
+                                                (r, s, x) -&gt;
+<span class="fc" id="L124">                                                        error(</span>
+                                                                s,
+                                                                403,
+                                                                &quot;FORBIDDEN&quot;,
+                                                                &quot;无权限或 CSRF 校验失败&quot;)))
+<span class="fc" id="L129">                .logout(</span>
+                        l -&gt;
+<span class="fc" id="L131">                                l.logoutUrl(&quot;/api/v1/auth/logout&quot;)</span>
+<span class="fc" id="L132">                                        .logoutSuccessHandler((r, s, a) -&gt; s.setStatus(204)));</span>
+        // Roles may change while a session exists. Refresh authorization from the DB on each
+        // request.
+<span class="fc" id="L135">        http.addFilterBefore(</span>
+<span class="fc" id="L136">                new OncePerRequestFilter() {</span>
+                    @Override
+                    protected void doFilterInternal(
+                            HttpServletRequest request,
+                            HttpServletResponse response,
+                            jakarta.servlet.FilterChain chain)
+                            throws jakarta.servlet.ServletException, IOException {
+<span class="fc" id="L143">                        var auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">                        if (auth != null</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">                                &amp;&amp; auth.isAuthenticated()</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">                                &amp;&amp; auth.getName().matches(&quot;[0-9]+&quot;)) {</span>
+<span class="fc" id="L147">                            var user = users.find(Long.parseLong(auth.getName())).orElse(null);</span>
+<span class="pc bpc" id="L148" title="2 of 4 branches missed.">                            if (user == null || !user.isEnabled()) {</span>
+<span class="nc" id="L149">                                SecurityContextHolder.clearContext();</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">                                if (request.getSession(false) != null) {</span>
+<span class="nc" id="L151">                                    request.getSession(false).invalidate();</span>
+                                }
+                            } else {
+<span class="fc" id="L154">                                var refreshed =</span>
+<span class="fc" id="L155">                                        UsernamePasswordAuthenticationToken.authenticated(</span>
+<span class="fc" id="L156">                                                auth.getPrincipal(),</span>
+                                                null,
+<span class="fc" id="L158">                                                List.of(</span>
+                                                        new org.springframework.security.core
+                                                                .authority.SimpleGrantedAuthority(
+<span class="fc" id="L161">                                                                &quot;ROLE_&quot; + user.getRole())));</span>
+<span class="fc" id="L162">                                SecurityContextHolder.getContext().setAuthentication(refreshed);</span>
+                            }
+                        }
+<span class="fc" id="L165">                        chain.doFilter(request, response);</span>
+<span class="fc" id="L166">                    }</span>
+                },
+                AnonymousAuthenticationFilter.class);
+<span class="fc" id="L169">        return http.build();</span>
+    }
+
+    private static void error(HttpServletResponse response, int status, String code, String message)
+            throws IOException {
+<span class="fc" id="L174">        response.setStatus(status);</span>
+<span class="fc" id="L175">        response.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L176">        response.getWriter()</span>
+<span class="fc" id="L177">                .write(</span>
+                        &quot;{\&quot;code\&quot;:\&quot;&quot;
+                                + code
+                                + &quot;\&quot;,\&quot;message\&quot;:\&quot;&quot;
+                                + message
+                                + &quot;\&quot;,\&quot;traceId\&quot;:\&quot;&quot;
+<span class="fc" id="L183">                                + org.slf4j.MDC.get(&quot;traceId&quot;)</span>
+                                + &quot;\&quot;}&quot;);
+<span class="fc" id="L185">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

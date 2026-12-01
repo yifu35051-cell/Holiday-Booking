@@ -1,0 +1,44 @@
+{
+  "startedAt" : "2026-11-25T02:15:39.217226700Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.integration.RemainingApiIntegrationTest",
+    "method" : "mailboxReadVisibilityAndRecoveryContracts",
+    "input" : "Recipient reads and archives a delivered message, then owner and admin retry separate UNKNOWN messages",
+    "expected" : "Only valid owners or admins can act; unread count changes only for recipient; retry requires CSRF and explicit acknowledgement",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "java.lang.IllegalStateException: Could not find a valid Docker environment. Please see logs and check configuration"
+  }, {
+    "testClass" : "com.holidaybooking.backend.integration.RemainingApiIntegrationTest",
+    "method" : "planRetirementAndRefundOwnership",
+    "input" : "Administrator retires a membership plan, then a paying customer cancels and loads the change and refund independently",
+    "expected" : "Staff cannot retire the plan; customer can read and refresh their own refund only; exactly one refund reaches the ledger",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "ApplicationContext failure threshold (1) exceeded。详细堆栈见模块 console.log。"
+  }, {
+    "testClass" : "com.holidaybooking.backend.integration.RemainingApiIntegrationTest",
+    "method" : "staffRoomLifecycleAndConflict",
+    "input" : "Staff creates a block, tries the same dates again, releases it and changes room activity; customer and no-CSRF controls",
+    "expected" : "Valid operations succeed, overlap is 409, missing authorization or CSRF is 403, and exactly one block is retained as released",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "ApplicationContext failure threshold (1) exceeded。详细堆栈见模块 console.log。"
+  }, {
+    "testClass" : "com.holidaybooking.backend.integration.RemainingApiIntegrationTest",
+    "method" : "adminAndStaffRecoveryDoesNotForcePayment",
+    "input" : "Seed one UNKNOWN notification, one payment exception and an exhausted recovery entry",
+    "expected" : "Only allowed roles with CSRF can acknowledge, review and release; original payment stays pending and each action is audited",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "ApplicationContext failure threshold (1) exceeded。详细堆栈见模块 console.log。"
+  }, {
+    "testClass" : "com.holidaybooking.backend.integration.RemainingApiIntegrationTest",
+    "method" : "personalMailCannotConsumeTheNotificationReserve",
+    "input" : "Shared daily quota 5, used 3, two queued personal messages and a due confirmation",
+    "expected" : "One personal send reaches 4; the other waits without an attempt; the reserved confirmation reaches 5",
+    "status" : "SETUP_FAILED",
+    "actual" : [ ],
+    "reason" : "ApplicationContext failure threshold (1) exceeded。详细堆栈见模块 console.log。"
+  } ]
+}

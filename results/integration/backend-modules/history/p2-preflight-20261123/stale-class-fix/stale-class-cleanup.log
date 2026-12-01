@@ -1,0 +1,3 @@
+Removed only verified obsolete generated classes from backend/target/classes:
+com/holidaybooking/backend/payment/api/MockPaymentController.class
+com/holidaybooking/backend/payment/infrastructure/MockPaymentGateway.class

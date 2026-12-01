@@ -1,0 +1,11 @@
+{
+    "caseId":  "F01-CREATE-LIVE",
+    "status":  "BLOCKED",
+    "message":  "Run did not reach an acceptance result.",
+    "project":  "hb-acceptance-20261125-100841-980-3508",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T02:08:41.9906582Z",
+    "finishedUtc":  "2026-11-25T02:10:01.5682382Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

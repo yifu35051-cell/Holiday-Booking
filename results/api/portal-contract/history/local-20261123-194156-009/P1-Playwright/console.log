@@ -1,0 +1,19 @@
+﻿
+> frontend@0.0.0 test:e2e
+> playwright test --project=chromium --output D:\PycharmProjects\Holiday-Booking\results\local-20261123-194156-009\P1-Playwright\artifacts
+
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e\portals.spec.ts:35:3 › CUSTOMER enters only its own workspace (1.5s)
+  ✓  2 [chromium] › e2e\portals.spec.ts:35:3 › STAFF enters only its own workspace (555ms)
+  ✓  3 [chromium] › e2e\portals.spec.ts:35:3 › ADMIN enters only its own workspace (512ms)
+  ✓  4 [chromium] › e2e\portals.spec.ts:56:1 › wrong portal is rejected before showing a workspace (388ms)
+  ✓  5 [chromium] › e2e\portals.spec.ts:66:1 › typing an admin URL cannot elevate a customer session (320ms)
+
+  5 passed (8.2s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

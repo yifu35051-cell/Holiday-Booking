@@ -1,0 +1,28 @@
+﻿requirement,design_case,execution_case_ids,evidence_status,scope_note
+FR01,VD-FR01,CA-001 CA-003 SYS-01,PASS,Continuous availability and actual catalog
+FR02,VD-FR02,BO-005 BO-006 SYS-02,PASS,Quote and booking snapshot
+FR03,VD-FR03,IN-001 PA-005 SW-004 F02-02,PASS,Duplicate verified payment applied once
+FR04,VD-FR04,CA-002 BO-004 SYS-04,PASS,Room lifecycle and occupied-room rejection
+FR05,VD-FR05,CA-002 SYS-04,PASS,Overlapping block rejected and release restores availability
+FR06,VD-FR06,ID-005 SYS-04,PASS,Staff sees allowed booking operations
+FR07,VD-FR07,ME-001 MP-001 SYS-03,PASS,"Activation, renewal and unpaid state"
+FR08,VD-FR08,SH-001 MP-002 SYS-03,PASS,Per-night rounding and expiry
+FR09,VD-FR09,IN-001 NO-004 NO-009 SYS-05,PASS,Confirmation and local-time reminder rules
+FR10,VD-FR10,PA-001 PA-006 SYS-02,PASS,Wrong amount is rejected or reviewed
+FR11,VD-FR11,PA-001 SYS-02,PASS,Exact Alipay and Wechat labels
+FR12,VD-FR12,ID-003 ID-004 PORTAL-001 PORTAL-002 AU-ROLE-01 SYS-01,PASS,Role and session checks with ownership boundaries
+FR13,VD-FR13,BO-001 BO-002,PASS,Concurrent last room and transactional rollback
+FR14,VD-FR14,BO-003 BO-005 MP-002,PASS,"Quote expiry, price snapshot and inventory check"
+FR15,VD-FR15,NO-001 NO-002 NO-003 NO-005 EA-004 SYS-05,PASS,"Bounded retry, review and quota"
+FR16,VD-FR16,PA-004 PA-005 PA-006 PA-007,PASS,Unknown outcomes and late payment do not silently fulfil
+FR17,VD-FR17,SW-001 SW-003 SW-004 SW-005 SW-007 SW-012 WP-005 SYS-02,PASS,"PIN, lockout, funds and idempotency"
+FR18,VD-FR18,ML-001 ML-002 ML-005 ML-006 EA-003 SYS-05 SYS-05-INBOX,PASS,Mailbox scope and live SMTP
+FR19,VD-FR19,MA-001 MA-002 ID-005 SYS-04,PASS,Admin changes auditable and staff limited
+CR1,VD-CR1,CH-001 CH-002 CH-006 SW-008 F03-02,PASS,Cancel and refund exactly once
+CR2,VD-CR2,CH-003 CH-004 CH-005 CH-006 SYS-03,PASS,"Decrease, supplement and failure preserve revisions"
+CR3,VD-CR3,NO-004 NO-009 NO-010 SYS-05,PASS,"D1/D3 timing, stale and superseded cases"
+NFR01,VD-NFR01,NF-01-LOCAL NF-01-TARGET,PASS (scoped),Local baseline plus the verified 4 vCPU / 8 GiB deployment workload
+NFR02,VD-NFR02,ID-004 SW-011 SW-012 WP-001 NF-02-EDGE,PASS (scoped),Local controls and 11 deployed HTTP checks. Public TLS and formal security assessment excluded
+NFR03,VD-NFR03,F02-02 F03-02 F04-01 F04-02 F04-03 F04-CRASH FI-DB-WRITE NF-03-RESTORE,PASS (scoped),"Verify both exact crash windows, MySQL write recovery, Java restart and fresh-schema restore. Historical V5 upgrade excluded"
+NFR04,VD-NFR04,SYS-01 UI-LIVE-002 CUSTOMER-BOOK-PAY-AMEND STAFF-BLOCK-RELEASE ADMIN-CATALOG-AUDIT MAIL-SEND-READ-RESTORE,PASS (scoped),Live Edge role and write journeys. Formal 200% keyboard and cross-device qualification excluded
+NFR05,VD-NFR05,NF-05-SMOKE NF-02-EDGE,PASS (scoped),Local packaged booking/payment smoke and deployment edge. Independent receiving machine excluded

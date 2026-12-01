@@ -1,0 +1,87 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-11-24T15:55:10.982+08:00  INFO 9948 --- [holiday-booking] [           main] c.h.backend.BackendApplication           : Starting BackendApplication v0.0.1-SNAPSHOT using Java 21.0.8 with PID 9948 (D:\PycharmProjects\Holiday-Booking\backend\target\backend-0.0.1-SNAPSHOT.jar started by 38841 in D:\PycharmProjects\Holiday-Booking)
+2026-11-24T15:55:10.994+08:00  INFO 9948 --- [holiday-booking] [           main] c.h.backend.BackendApplication           : The following 1 profile is active: "local"
+2026-11-24T15:55:13.536+08:00  INFO 9948 --- [holiday-booking] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-24T15:55:13.587+08:00  INFO 9948 --- [holiday-booking] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 29 ms. Found 0 JPA repository interfaces.
+2026-11-24T15:55:15.443+08:00  INFO 9948 --- [holiday-booking] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18082 (http)
+2026-11-24T15:55:15.493+08:00  INFO 9948 --- [holiday-booking] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-24T15:55:15.495+08:00  INFO 9948 --- [holiday-booking] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-11-24T15:55:15.583+08:00  INFO 9948 --- [holiday-booking] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 4421 ms
+2026-11-24T15:55:16.510+08:00  INFO 9948 --- [holiday-booking] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-24T15:55:17.106+08:00  INFO 9948 --- [holiday-booking] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@76e9eed8
+2026-11-24T15:55:17.111+08:00  INFO 9948 --- [holiday-booking] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-24T15:55:17.185+08:00  INFO 9948 --- [holiday-booking] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:13307/holiday_booking_perf_c16b0e82?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true (MySQL 8.4)
+2026-11-24T15:55:18.080+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table `holiday_booking_perf_c16b0e82`.`flyway_schema_history` does not exist yet
+2026-11-24T15:55:18.093+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 6 migrations (execution time 00:00.068s)
+2026-11-24T15:55:18.156+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table `holiday_booking_perf_c16b0e82`.`flyway_schema_history` ...
+2026-11-24T15:55:18.422+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `holiday_booking_perf_c16b0e82`: << Empty Schema >>
+2026-11-24T15:55:18.523+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "1 - booking schema"
+2026-11-24T15:55:20.888+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "2 - spring session"
+2026-11-24T15:55:21.137+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "3 - booking changes and refunds"
+2026-11-24T15:55:22.643+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "4 - user mailboxes"
+2026-11-24T15:55:23.227+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "5 - sandbox wallet"
+2026-11-24T15:55:23.494+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_perf_c16b0e82` to version "6 - sandbox events and recovery"
+2026-11-24T15:55:23.937+08:00  INFO 9948 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 6 migrations to schema `holiday_booking_perf_c16b0e82`, now at version v6 (execution time 00:04.969s)
+2026-11-24T15:55:24.263+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-11-24T15:55:24.438+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-11-24T15:55:25.558+08:00  INFO 9948 --- [holiday-booking] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-24T15:55:25.758+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://127.0.0.1:13307/holiday_booking_perf_c16b0e82?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.4.13
+	Default catalog/schema: holiday_booking_perf_c16b0e82/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-24T15:55:25.820+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.224+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.224+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.227+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.233+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.237+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.237+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.237+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.240+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.248+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.249+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.249+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.249+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.251+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.251+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:26.289+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-24T15:55:28.043+08:00  INFO 9948 --- [holiday-booking] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-24T15:55:28.147+08:00  INFO 9948 --- [holiday-booking] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-24T15:55:29.590+08:00  INFO 9948 --- [holiday-booking] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name accountUserDetailsService
+2026-11-24T15:55:32.138+08:00  INFO 9948 --- [holiday-booking] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 3 endpoints beneath base path '/actuator'
+2026-11-24T15:55:32.279+08:00  INFO 9948 --- [holiday-booking] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18082 (http) with context path '/'
+2026-11-24T15:55:32.303+08:00  INFO 9948 --- [holiday-booking] [           main] c.h.backend.BackendApplication           : Started BackendApplication in 22.637 seconds (process running for 24.037)
+2026-11-24T15:55:32.619+08:00  INFO 9948 --- [holiday-booking] [.1-18082-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-24T15:55:32.619+08:00  INFO 9948 --- [holiday-booking] [.1-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-24T15:55:32.621+08:00  INFO 9948 --- [holiday-booking] [.1-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms

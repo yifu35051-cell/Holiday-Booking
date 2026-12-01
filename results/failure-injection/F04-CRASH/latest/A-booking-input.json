@@ -1,0 +1,11 @@
+{
+    "roomTypeId":  "1",
+    "checkIn":  "2026-12-09",
+    "checkOut":  "2026-12-10",
+    "rooms":  1,
+    "guestsPerRoom":  2,
+    "quoteId":  "5",
+    "bookingId":  "5",
+    "orderId":  "6",
+    "amount":  "328.00"
+}

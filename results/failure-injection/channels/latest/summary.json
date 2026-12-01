@@ -1,0 +1,15 @@
+{
+    "suite":  "Channels",
+    "status":  "PASS",
+    "message":  "All selected cases passed; counts are from freshly generated Surefire XML.",
+    "classes":  [
+                    "SmtpTransportFailureTest",
+                    "ChannelCircuitAcceptanceTest"
+                ],
+    "startedUtc":  "2026-11-25T02:55:43.9029017Z",
+    "finishedUtc":  "2026-11-25T02:56:21.2414223Z",
+    "tests":  9,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0
+}

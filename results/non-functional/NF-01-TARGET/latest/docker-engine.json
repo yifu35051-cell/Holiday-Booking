@@ -1,0 +1,7 @@
+{
+  "version": "28.4.0",
+  "os": "linux",
+  "cpus": 12,
+  "memory_bytes": 10429939712,
+  "cgroup_version": "2"
+}

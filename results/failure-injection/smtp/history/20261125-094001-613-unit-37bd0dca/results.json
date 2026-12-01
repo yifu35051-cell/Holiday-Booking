@@ -1,0 +1,60 @@
+{
+  "startedAt" : "2026-11-25T01:40:01.600823700Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=SENT, phases=[EHLO, MAIL, RCPT, DATA, DATA_END, QUIT], scenario=ACCEPTED}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=FAILED, phases=[EHLO, AUTH], scenario=AUTHENTICATION_REJECTED}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=RETRY, phases=[EHLO, MAIL, RCPT, RSET, QUIT], scenario=RECIPIENT_TEMPORARILY_REJECTED}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=FAILED, phases=[EHLO, MAIL, RCPT, RSET, QUIT], scenario=RECIPIENT_PERMANENTLY_REJECTED}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=RETRY, phases=[EHLO, MAIL, RCPT, DATA, DATA_END, RSET, QUIT], scenario=DATA_TEMPORARILY_REJECTED}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "Scripted loopback SMTP response or disconnect for the named scenario",
+    "expected" : "Adapter outcome matches the completed SMTP stage and rejection or acceptance",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: {outcome=UNKNOWN, phases=[EHLO, MAIL, RCPT, DATA, DATA_END], scenario=CONNECTION_LOST_AFTER_DATA}" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "aRefusedConnectionAllowsBoundedRetry",
+    "input" : "SMTP transport connects to a closed loopback port",
+    "expected" : "RETRY",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: RETRY" ],
+    "reason" : ""
+  } ]
+}

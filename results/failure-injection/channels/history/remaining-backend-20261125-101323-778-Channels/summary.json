@@ -1,0 +1,15 @@
+{
+    "suite":  "Channels",
+    "status":  "BLOCKED",
+    "message":  "Maven did not produce a complete passing suite. See maven-test.log.",
+    "classes":  [
+                    "SmtpTransportFailureTest",
+                    "ChannelCircuitAcceptanceTest"
+                ],
+    "startedUtc":  "2026-11-25T02:13:23.7786251Z",
+    "finishedUtc":  "2026-11-25T02:14:07.6528616Z",
+    "tests":  0,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0
+}

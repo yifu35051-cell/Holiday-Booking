@@ -1,0 +1,5 @@
+NAME                                                IMAGE                               COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+hb-load-acceptance-20261124-220623-222-backend-1    holiday-booking-backend:local-v1    "java -jar /app/back¡­"   backend    46 seconds ago   Up 28 seconds (healthy)   8080/tcp
+hb-load-acceptance-20261124-220623-222-frontend-1   holiday-booking-frontend:local-v1   "/docker-entrypoint.¡­"   frontend   46 seconds ago   Up 5 seconds (healthy)    127.0.0.1:28089->8080/tcp
+hb-load-acceptance-20261124-220623-222-mysql-1      mysql:8.4                           "docker-entrypoint.s¡­"   mysql      46 seconds ago   Up 46 seconds (healthy)   127.0.0.1:23307->3306/tcp
+hb-load-acceptance-20261124-220623-222-wiremock-1   wiremock/wiremock:3.13.2-2          "/docker-entrypoint.¡­"   wiremock   46 seconds ago   Up 46 seconds (healthy)   8080/tcp, 8443/tcp

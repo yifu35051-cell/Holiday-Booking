@@ -1,0 +1,12 @@
+{
+  "startedAt" : "2026-11-23T11:13:07.586840900Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.shared.BackendApplicationTests",
+    "method" : "contextLoads",
+    "input" : "启动test profile，执行Flyway并装配Spring容器",
+    "expected" : "数据源和预订服务Bean存在，应用上下文成功启动",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.lang.IllegalStateException: Failed to load ApplicationContext for [WebMergedContextConfiguration@43bdaa1b testClass = com.holidaybooking.backend.shared.BackendApplicationTests, locations = [], classes = [com.holidaybooking.backend.BackendApplication], contextInitializerClasses = [com.holidaybooking.backend.support.MySqlTestInitializer], activeProfiles = [\"test\"], propertySourceDescriptors = [], propertySourceProperties = [\"org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true\"], contextCustomizers = [org.springframework.boot.web.server.context.SpringBootTestRandomPortContextCustomizer@6b5176f2, org.springframework.boot.test.context.PropertyMappingContextCustomizer@0, org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@2f08c4b, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@56e07a08, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@47289387, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.webmvc.test.autoconfigure.WebDriverContextCustomizer@21ec5d87, org.springframework.boot.test.context.SpringBootTestAnnotation@19d4dc2c], resourceBasePath = \"src/main/webapp\", contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]"
+  } ]
+}

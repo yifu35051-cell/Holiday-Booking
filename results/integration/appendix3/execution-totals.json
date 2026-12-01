@@ -1,0 +1,193 @@
+{
+  "registered": 145,
+  "executed": 139,
+  "PASS": 139,
+  "FAIL": 0,
+  "BLOCKED": 6,
+  "level": {
+    "API/slice": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Failure/recovery": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 2
+    },
+    "Integration": {
+      "PASS": 67,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Non-functional": {
+      "PASS": 15,
+      "FAIL": 0,
+      "BLOCKED": 4
+    },
+    "System/E2E": {
+      "PASS": 12,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Unit": {
+      "PASS": 23,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  },
+  "module": {
+    "BOOKING": {
+      "PASS": 20,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "CATALOG": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "DEPLOYMENT": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 1
+    },
+    "FRONTEND": {
+      "PASS": 16,
+      "FAIL": 0,
+      "BLOCKED": 1
+    },
+    "IDENTITY": {
+      "PASS": 9,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "INTEGRATION": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MAIL": {
+      "PASS": 12,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MANAGEMENT": {
+      "PASS": 4,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MEMBERSHIP": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "NOTIFICATION": {
+      "PASS": 8,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "PAYMENT": {
+      "PASS": 39,
+      "FAIL": 0,
+      "BLOCKED": 1
+    },
+    "PERFORMANCE": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 1
+    },
+    "PERSISTENCE": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 2
+    },
+    "SECURITY": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "SHARED": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "TOOLING": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  },
+  "baseline": {
+    "Current workspace Java regression": {
+      "PASS": 91,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Current workspace frontend regression": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P1 historical baseline": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 browser batch": {
+      "PASS": 6,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 live HTTP": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 recipient confirmation": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P4 isolated environment": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 acceptance gap": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 6
+    },
+    "P5 deployment HTTP": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 deployment smoke": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 fixture schema": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 local benchmark": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 local scopes": {
+      "PASS": 10,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P6 coverage": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

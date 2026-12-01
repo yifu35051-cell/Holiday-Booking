@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IntegrationCircuit.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.application</a> &gt; <span class="el_source">IntegrationCircuit.java</span></div><h1>IntegrationCircuit.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.application;
+
+import io.micrometer.core.instrument.MeterRegistry;
+
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Per-channel circuit: five failures open for 30 seconds; exactly one half-open probe. */
+@Component
+public class IntegrationCircuit {
+    private static final class State {
+        int failures;
+        long openUntil;
+        boolean probing;
+        long generation;
+    }
+
+<span class="fc" id="L20">    public record Permit(String channel, long generation) {}</span>
+
+<span class="fc" id="L22">    private final ConcurrentHashMap&lt;String, State&gt; states = new ConcurrentHashMap&lt;&gt;();</span>
+    private final Clock clock;
+    private final MeterRegistry metrics;
+
+<span class="fc" id="L26">    public IntegrationCircuit(Clock clock, MeterRegistry metrics) {</span>
+<span class="fc" id="L27">        this.clock = clock;</span>
+<span class="fc" id="L28">        this.metrics = metrics;</span>
+<span class="fc" id="L29">    }</span>
+
+    public void duration(String channel, long nanos) {
+<span class="fc" id="L32">        metrics.timer(&quot;holiday.integration.duration&quot;, &quot;channel&quot;, channel)</span>
+<span class="fc" id="L33">                .record(nanos, java.util.concurrent.TimeUnit.NANOSECONDS);</span>
+<span class="fc" id="L34">    }</span>
+
+    public Permit tryAcquire(String channel) {
+<span class="fc" id="L37">        State state = states.computeIfAbsent(channel, key -&gt; new State());</span>
+<span class="fc" id="L38">        synchronized (state) {</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (state.failures &lt; 5) return new Permit(channel, state.generation);</span>
+<span class="fc bfc" id="L40" title="All 4 branches covered.">            if (clock.millis() &lt; state.openUntil || state.probing) {</span>
+<span class="fc" id="L41">                metrics.counter(</span>
+                                &quot;holiday.integration.calls&quot;,
+                                &quot;channel&quot;,
+                                channel,
+                                &quot;outcome&quot;,
+                                &quot;circuit_open&quot;)
+<span class="fc" id="L47">                        .increment();</span>
+<span class="fc" id="L48">                return null;</span>
+            }
+<span class="fc" id="L50">            state.probing = true;</span>
+<span class="fc" id="L51">            return new Permit(channel, state.generation);</span>
+        }
+    }
+
+    public void complete(Permit permit, boolean healthy) {
+<span class="fc" id="L56">        State state = states.get(permit.channel());</span>
+<span class="fc" id="L57">        synchronized (state) {</span>
+            // A delayed result from before the circuit opened must never complete its probe.
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (permit.generation() == state.generation) {</span>
+<span class="fc" id="L60">                state.probing = false;</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">                if (healthy) {</span>
+<span class="fc" id="L62">                    state.failures = 0;</span>
+<span class="fc" id="L63">                    state.openUntil = 0;</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">                } else if (++state.failures &gt;= 5) {</span>
+<span class="fc" id="L65">                    state.openUntil = clock.millis() + 30_000;</span>
+<span class="fc" id="L66">                    state.generation++;</span>
+                }
+            }
+<span class="fc" id="L69">        }</span>
+<span class="fc" id="L70">        metrics.counter(</span>
+                        &quot;holiday.integration.calls&quot;,
+                        &quot;channel&quot;,
+<span class="fc" id="L73">                        permit.channel(),</span>
+                        &quot;outcome&quot;,
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                        healthy ? &quot;accepted&quot; : &quot;failure&quot;)</span>
+<span class="fc" id="L76">                .increment();</span>
+<span class="fc" id="L77">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,6 @@
+{
+  "source_head": "1785ae5318d315cb1869c2a6f5f8f8d8dc57a338",
+  "working_tree_differs_from_head": true,
+  "local_backend_jar_sha256": "be33f67c0e39894468d161099eaccb9d70ef27156530c6f6a9e9506bd6ef29b9",
+  "notes": "Counts include explicitly labelled historical artifacts. The working tree is not a release tag."
+}

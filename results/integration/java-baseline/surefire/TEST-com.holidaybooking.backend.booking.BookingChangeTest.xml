@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.booking.BookingChangeTest" time="49.57" tests="7" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="ownershipAndTwentyFourHourBoundaryAreEnforced" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="9.357">
+    </testcase>
+  <testcase name="supplementKeepsOriginalUntilPaidAndRefundsAcrossPayments" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="2.604">
+    </testcase>
+  <testcase name="changeHistoryRemainsOwnedAndPaginated" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="3.365">
+    </testcase>
+  <testcase name="expiredSupplementOnlyReleasesAdditionalNights" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="2.315">
+    </testcase>
+  <testcase name="unpaidCancellationIsIdempotentAndReleasesInventory" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="1.676">
+    </testcase>
+  <testcase name="cheaperAmendmentReusesOwnRoomAndPreservesHistory" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="1.97">
+    </testcase>
+  <testcase name="paidCancellationReservesAndRefundsExactlyOnce" classname="com.holidaybooking.backend.booking.BookingChangeTest" time="1.217">
+    </testcase>
+</testsuite>

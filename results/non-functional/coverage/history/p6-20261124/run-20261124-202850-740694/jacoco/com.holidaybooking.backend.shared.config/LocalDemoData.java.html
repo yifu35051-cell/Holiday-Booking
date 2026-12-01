@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocalDemoData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.config</a> &gt; <span class="el_source">LocalDemoData.java</span></div><h1>LocalDemoData.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.config;
+
+import com.holidaybooking.backend.booking.application.BookingChangeService;
+import com.holidaybooking.backend.booking.application.BookingService;
+import com.holidaybooking.backend.booking.domain.Stay;
+import com.holidaybooking.backend.catalog.application.CatalogService;
+import com.holidaybooking.backend.identity.application.IdentityService;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.identity.domain.UserAccount;
+import com.holidaybooking.backend.mail.application.MailService;
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.payment.application.PaymentService;
+import com.holidaybooking.backend.payment.application.RefundService;
+import com.holidaybooking.backend.shared.domain.OperationStore;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.Profile;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+
+/** 显式启用的本地演示数据装载器，不属于生产迁移，不提供 HTTP 入口。 全部业务记录与完成标记在同一事务提交；重复启动不覆盖管理员或已编辑数据。 */
+@Component
+@Profile(&quot;local&quot;)
+@ConditionalOnProperty(name = &quot;booking.demo.enabled&quot;, havingValue = &quot;true&quot;)
+@Order(100)
+@RequiredArgsConstructor
+<span class="nc" id="L47">@Slf4j</span>
+public class LocalDemoData implements ApplicationRunner {
+    private static final String MARKER = &quot;LOCAL_DEMO_V1&quot;;
+<span class="nc" id="L50">    private static final List&lt;String&gt; EMAILS =</span>
+<span class="nc" id="L51">            List.of(</span>
+                    &quot;lin.demo@example.test&quot;,
+                    &quot;zhou.demo@example.test&quot;,
+                    &quot;chen.demo@example.test&quot;,
+                    &quot;frontdesk.demo@example.test&quot;,
+                    &quot;service.demo@example.test&quot;);
+
+    private final Environment environment;
+    private final BookingProperties settings;
+    private final JdbcClient jdbc;
+    private final TransactionTemplate transactions;
+    private final IdentityService identity;
+    private final IdentityRepository users;
+    private final CatalogService catalog;
+    private final MembershipService membership;
+    private final BookingService bookings;
+    private final BookingChangeService changes;
+    private final PaymentService payments;
+    private final RefundService refunds;
+    private final MailService mail;
+    private final OperationStore operations;
+    private final Clock clock;
+
+    @Override
+    public void run(ApplicationArguments args) throws Exception {
+<span class="nc" id="L76">        requireLocalChannels();</span>
+<span class="nc" id="L77">        transactions.executeWithoutResult(status -&gt; seed());</span>
+<span class="nc" id="L78">    }</span>
+
+    private void requireLocalChannels() {
+<span class="nc" id="L81">        String url = environment.getRequiredProperty(&quot;spring.datasource.url&quot;);</span>
+<span class="nc" id="L82">        boolean container = environment.getProperty(&quot;booking.demo.container&quot;, Boolean.class, false);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        String hosts = container ? &quot;mysql&quot; : &quot;(127\\.0\\.0\\.1|localhost)&quot;;</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (!url.matches(&quot;jdbc:mysql://&quot; + hosts + &quot;:[0-9]+/holiday_booking(?:\\?.*)?&quot;)</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                || !&quot;mock&quot;.equals(settings.getPaymentMode())) {</span>
+<span class="nc" id="L86">            throw new IllegalStateException(</span>
+                    &quot;Demo import requires loopback holiday_booking MySQL and mock payment&quot;);
+        }
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (&quot;smtp&quot;.equals(settings.getEmailMode())) {</span>
+<span class="nc" id="L90">            throw new IllegalStateException(</span>
+                    &quot;Seed import must use EMAIL_MODE=log; it must never send fixture mail through&quot;
+                        + &quot; DirectMail&quot;);
+        }
+<span class="nc" id="L94">    }</span>
+
+    private void seed() {
+        // Existing singleton row serializes concurrent imports without introducing another table.
+<span class="nc" id="L98">        jdbc.sql(&quot;select id from notification_quota where id=1 for update&quot;)</span>
+<span class="nc" id="L99">                .query(Integer.class)</span>
+<span class="nc" id="L100">                .single();</span>
+<span class="nc" id="L101">        if (jdbc.sql(&quot;select count(*) from audit_log where action=?&quot;)</span>
+<span class="nc" id="L102">                        .param(MARKER)</span>
+<span class="nc" id="L103">                        .query(Long.class)</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                        .single()</span>
+                &gt; 0) {
+<span class="nc" id="L106">            log.info(&quot;Local demo V1 already imported; all existing data retained&quot;);</span>
+<span class="nc" id="L107">            return;</span>
+        }
+<span class="nc" id="L109">        var admins =</span>
+<span class="nc" id="L110">                jdbc.sql(</span>
+                                &quot;select id from user_account where role='ADMIN' and enabled=true&quot;
+                                    + &quot; order by id&quot;)
+<span class="nc" id="L113">                        .query(Long.class)</span>
+<span class="nc" id="L114">                        .list();</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (admins.size() != 1) {</span>
+<span class="nc" id="L116">            throw new IllegalStateException(</span>
+                    &quot;Demo import requires exactly one existing enabled administrator; use&quot;
+                        + &quot; -InitializeAdmin only on a new database&quot;);
+        }
+<span class="nc" id="L120">        long admin = admins.getFirst();</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        for (String email : EMAILS) {</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            if (users.byEmail(email).isPresent()) {</span>
+<span class="nc" id="L123">                throw new IllegalStateException(</span>
+                        &quot;A reserved demo email already exists; import rolled back without replacing&quot;
+                            + &quot; accounts&quot;);
+            }
+<span class="nc" id="L127">        }</span>
+<span class="nc" id="L128">        Properties credentials =</span>
+<span class="nc" id="L129">                LocalDemoCredentials.loadOrCreate(</span>
+<span class="nc" id="L130">                        Path.of(environment.getRequiredProperty(&quot;booking.demo.credentials-file&quot;)),</span>
+                        EMAILS);
+<span class="nc" id="L132">        String[] names = {&quot;林悦（演示顾客）&quot;, &quot;周宁（演示顾客）&quot;, &quot;陈晨（演示顾客）&quot;, &quot;前台小王（演示员工）&quot;, &quot;客服小李（演示员工）&quot;};</span>
+<span class="nc" id="L133">        List&lt;Long&gt; accounts = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        for (int i = 0; i &lt; EMAILS.size(); i++) {</span>
+<span class="nc" id="L135">            long id =</span>
+<span class="nc" id="L136">                    Long.parseLong(</span>
+<span class="nc" id="L137">                            identity.register(</span>
+<span class="nc" id="L138">                                            EMAILS.get(i),</span>
+<span class="nc" id="L139">                                            credentials.getProperty(EMAILS.get(i)),</span>
+                                            names[i])
+<span class="nc" id="L141">                                    .id());</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            if (i &gt;= 3) identity.changeRole(admin, id, UserAccount.Role.STAFF);</span>
+<span class="nc" id="L143">            accounts.add(id);</span>
+        }
+
+<span class="nc" id="L146">        LocalDate today = LocalDate.now(clock.withZone(settings.getZone()));</span>
+<span class="nc" id="L147">        String[] typeNames = {&quot;园景大床房（演示）&quot;, &quot;庭院双床房（演示）&quot;, &quot;亲子家庭房（演示）&quot;, &quot;湖景套房（演示）&quot;};</span>
+<span class="nc" id="L148">        String[] descriptions = {</span>
+            &quot;1张1.8米大床，独立卫浴、书桌，适合双人度假。&quot;,
+            &quot;2张1.2米单人床，独立卫浴、休息区，适合结伴出游。&quot;,
+            &quot;1张大床和2张单人床，家庭活动区，最多入住4人。&quot;,
+            &quot;独立卧室与客厅，湖景阳台，适合双人休闲住宿。&quot;
+        };
+<span class="nc" id="L154">        int[] capacities = {2, 2, 4, 2};</span>
+<span class="nc" id="L155">        String[] prices = {&quot;328.00&quot;, &quot;368.00&quot;, &quot;568.00&quot;, &quot;888.00&quot;};</span>
+<span class="nc" id="L156">        List&lt;Long&gt; types = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L157">        List&lt;List&lt;Long&gt;&gt; rooms = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        for (int i = 0; i &lt; typeNames.length; i++) {</span>
+<span class="nc" id="L159">            long type =</span>
+<span class="nc" id="L160">                    Long.parseLong(</span>
+<span class="nc" id="L161">                            catalog.createType(</span>
+                                            admin,
+                                            typeNames[i],
+                                            descriptions[i],
+                                            capacities[i],
+                                            new BigDecimal(prices[i]))
+<span class="nc" id="L167">                                    .id());</span>
+<span class="nc" id="L168">            types.add(type);</span>
+<span class="nc" id="L169">            List&lt;Long&gt; group = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">            for (int n = 1; n &lt;= 5; n++) {</span>
+<span class="nc" id="L171">                group.add(</span>
+<span class="nc" id="L172">                        Long.parseLong(</span>
+<span class="nc" id="L173">                                catalog.createRoom(admin, type, &quot;DEMO-&quot; + (i + 1) + &quot;0&quot; + n).id()));</span>
+            }
+<span class="nc" id="L175">            rooms.add(group);</span>
+            // 未来90天周五/周六加价；其余日期继续使用基础价。
+<span class="nc bnc" id="L177" title="All 2 branches missed.">            for (LocalDate day = today; day.isBefore(today.plusDays(90)); day = day.plusDays(1)) {</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">                if (day.getDayOfWeek() == DayOfWeek.FRIDAY</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">                        || day.getDayOfWeek() == DayOfWeek.SATURDAY) {</span>
+<span class="nc" id="L180">                    catalog.rates(</span>
+                            admin,
+                            type,
+<span class="nc" id="L183">                            new Stay(day, day.plusDays(1)),</span>
+<span class="nc" id="L184">                            new BigDecimal(prices[i]).add(new BigDecimal(&quot;80.00&quot;)));</span>
+                }
+            }
+        }
+<span class="nc" id="L188">        catalog.activate(admin, rooms.get(3).get(4), false);</span>
+<span class="nc" id="L189">        catalog.block(</span>
+<span class="nc" id="L190">                accounts.get(3),</span>
+<span class="nc" id="L191">                rooms.get(1).get(4),</span>
+<span class="nc" id="L192">                new Stay(today.plusDays(2), today.plusDays(5)),</span>
+                &quot;演示：空调维护，结束日不占用&quot;);
+<span class="nc" id="L194">        var plan =</span>
+<span class="nc" id="L195">                membership.createPlan(</span>
+                        admin, &quot;季度度假会员（演示）&quot;, new BigDecimal(&quot;79.00&quot;), new BigDecimal(&quot;0.9500&quot;), 90);
+<span class="nc" id="L197">        membership.createPlan(</span>
+                admin, &quot;尊享年度会员（演示）&quot;, new BigDecimal(&quot;299.00&quot;), new BigDecimal(&quot;0.8500&quot;), 365);
+<span class="nc" id="L199">        var purchase =</span>
+<span class="nc" id="L200">                membership.purchase(</span>
+<span class="nc" id="L201">                        accounts.get(0), Long.parseLong(plan.id()), &quot;demo-v1-membership&quot;);</span>
+<span class="nc" id="L202">        pay(accounts.get(0), purchase.paymentOrderId(), &quot;demo-v1-member-pay&quot;);</span>
+
+<span class="nc" id="L204">        createBooking(</span>
+<span class="nc" id="L205">                accounts.get(0), EMAILS.get(0), types.get(0), today.plusDays(7), 2, true, &quot;member&quot;);</span>
+<span class="nc" id="L206">        createBooking(</span>
+<span class="nc" id="L207">                accounts.get(1),</span>
+<span class="nc" id="L208">                EMAILS.get(1),</span>
+<span class="nc" id="L209">                types.get(1),</span>
+<span class="nc" id="L210">                today.plusDays(12),</span>
+                3,
+                true,
+                &quot;standard&quot;);
+<span class="nc" id="L214">        createBooking(</span>
+<span class="nc" id="L215">                accounts.get(2),</span>
+<span class="nc" id="L216">                EMAILS.get(2),</span>
+<span class="nc" id="L217">                types.get(2),</span>
+<span class="nc" id="L218">                today.plusDays(20),</span>
+                2,
+                false,
+                &quot;pending&quot;);
+<span class="nc" id="L222">        var cancelled =</span>
+<span class="nc" id="L223">                createBooking(</span>
+<span class="nc" id="L224">                        accounts.get(1),</span>
+<span class="nc" id="L225">                        EMAILS.get(1),</span>
+<span class="nc" id="L226">                        types.get(3),</span>
+<span class="nc" id="L227">                        today.plusDays(25),</span>
+                        2,
+                        true,
+                        &quot;cancel&quot;);
+<span class="nc" id="L231">        var quote = changes.quoteCancellation(accounts.get(1), Long.parseLong(cancelled.id()));</span>
+<span class="nc" id="L232">        var applied =</span>
+<span class="nc" id="L233">                changes.submit(</span>
+<span class="nc" id="L234">                        accounts.get(1),</span>
+<span class="nc" id="L235">                        Long.parseLong(cancelled.id()),</span>
+<span class="nc" id="L236">                        Long.parseLong(quote.id()),</span>
+                        &quot;CANCEL&quot;,
+                        &quot;demo-v1-cancel&quot;);
+<span class="nc bnc" id="L239" title="All 2 branches missed.">        for (var refund : applied.refunds())</span>
+<span class="nc" id="L240">            refunds.refresh(accounts.get(1), Long.parseLong(refund.id()));</span>
+
+        // 完成样例邮件与导入同事务。运行中的 SMTP 进程看不到这些样例处于待发状态。
+<span class="nc" id="L243">        markDemoMailSimulated(</span>
+<span class="nc" id="L244">                mail.send(</span>
+<span class="nc" id="L245">                        accounts.get(0),</span>
+<span class="nc" id="L246">                        EMAILS.get(3),</span>
+                        &quot;演示：抵店时间咨询&quot;,
+                        &quot;您好，预计入住当日16点抵店，请问前台在哪里？&quot;,
+                        null,
+                        &quot;demo-v1-mail-1&quot;));
+<span class="nc" id="L251">        markDemoMailSimulated(</span>
+<span class="nc" id="L252">                mail.send(</span>
+<span class="nc" id="L253">                        accounts.get(3),</span>
+<span class="nc" id="L254">                        EMAILS.get(0),</span>
+                        &quot;演示：入住指引&quot;,
+                        &quot;欢迎入住！前台位于一层大堂，请携带本人有效证件。&quot;,
+                        null,
+                        &quot;demo-v1-mail-2&quot;));
+<span class="nc" id="L259">        markDemoMailSimulated(</span>
+<span class="nc" id="L260">                mail.send(</span>
+<span class="nc" id="L261">                        accounts.get(1),</span>
+<span class="nc" id="L262">                        EMAILS.get(4),</span>
+                        &quot;演示：亲子出游咨询&quot;,
+                        &quot;您好，请问家庭房是否适合两位成人及两位儿童？&quot;,
+                        null,
+                        &quot;demo-v1-mail-3&quot;));
+<span class="nc" id="L267">        markDemoMailSimulated(</span>
+<span class="nc" id="L268">                mail.send(</span>
+<span class="nc" id="L269">                        accounts.get(4),</span>
+<span class="nc" id="L270">                        EMAILS.get(1),</span>
+                        &quot;演示：家庭房说明&quot;,
+                        &quot;家庭房最多入住4人，预订时请填写每间实际入住人数。&quot;,
+                        null,
+                        &quot;demo-v1-mail-4&quot;));
+<span class="nc" id="L275">        operations.audit(</span>
+<span class="nc" id="L276">                admin,</span>
+                MARKER,
+                &quot;DEMO_DATA&quot;,
+                admin,
+                &quot;baseDate=&quot;
+                        + today
+                        + &quot;; users=5; types=4; rooms=20; plans=2; bookings=4; personalMail=4&quot;,
+<span class="nc" id="L283">                clock.instant());</span>
+<span class="nc" id="L284">        log.info(</span>
+                &quot;Local demo V1 imported: 5 accounts, 4 room types, 20 rooms, 2 plans, 4 bookings, 4&quot;
+                    + &quot; simulated messages; baseDate={}&quot;,
+                today);
+<span class="nc" id="L288">    }</span>
+
+    private BookingService.BookingView createBooking(
+            long user,
+            String email,
+            long type,
+            LocalDate arrival,
+            int nights,
+            boolean paid,
+            String key) {
+<span class="nc" id="L298">        var quote =</span>
+<span class="nc" id="L299">                bookings.quote(</span>
+                        user,
+<span class="nc" id="L301">                        new Stay(arrival, arrival.plusDays(nights)),</span>
+<span class="nc" id="L302">                        List.of(new BookingService.Selection(type, 1, 2)));</span>
+<span class="nc" id="L303">        var booking =</span>
+<span class="nc" id="L304">                bookings.create(</span>
+                        user,
+<span class="nc" id="L306">                        Long.parseLong(quote.id()),</span>
+                        &quot;演示入住人&quot;,
+                        email,
+                        &quot;13800000000&quot;,
+                        &quot;demo-v1-book-&quot; + key);
+<span class="nc bnc" id="L311" title="All 2 branches missed.">        if (paid) {</span>
+<span class="nc" id="L312">            pay(user, booking.paymentOrderId(), &quot;demo-v1-pay-&quot; + key);</span>
+<span class="nc" id="L313">            jdbc.sql(</span>
+                            &quot;update notification_task set state=case when task_type='CONFIRMATION'&quot;
+                                + &quot; then 'SIMULATED' else 'SKIPPED' end,delivered_at=case when&quot;
+                                + &quot; task_type='CONFIRMATION' then ? else null end,last_error='Demo&quot;
+                                + &quot; fixture: no SMTP submission' where booking_id=? and&quot;
+                                + &quot; state='READY'&quot;)
+<span class="nc" id="L319">                    .params(JdbcTime.write(clock.instant()), Long.parseLong(booking.id()))</span>
+<span class="nc" id="L320">                    .update();</span>
+        }
+<span class="nc" id="L322">        return booking;</span>
+    }
+
+    private void markDemoMailSimulated(MailService.View message) {
+<span class="nc" id="L326">        jdbc.sql(</span>
+                        &quot;update mail_message set state='SIMULATED',delivered_at=?,last_error='Demo&quot;
+                            + &quot; fixture: no SMTP submission' where id=? and state='READY'&quot;)
+<span class="nc" id="L329">                .params(JdbcTime.write(clock.instant()), Long.parseLong(message.id().substring(1)))</span>
+<span class="nc" id="L330">                .update();</span>
+<span class="nc" id="L331">    }</span>
+
+    private void pay(long user, String orderId, String key) {
+<span class="nc" id="L334">        var order = payments.get(user, Long.parseLong(orderId));</span>
+<span class="nc" id="L335">        var started = payments.start(user, Long.parseLong(orderId), order.amount(), &quot;Alipay&quot;, key);</span>
+<span class="nc" id="L336">        payments.simulate(user, Long.parseLong(started.attempts().getLast().id()));</span>
+<span class="nc" id="L337">    }</span>
+
+    /** 单次导入命令复用完整Spring上下文，完成后关闭临时HTTP端口和连接池。 */
+    @EventListener(ApplicationReadyEvent.class)
+    public void closeAfterImport(ApplicationReadyEvent event) {
+<span class="nc bnc" id="L342" title="All 2 branches missed.">        if (environment.getProperty(&quot;booking.demo.exit-after-seed&quot;, Boolean.class, false)) {</span>
+<span class="nc" id="L343">            event.getApplicationContext().close();</span>
+        }
+<span class="nc" id="L345">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

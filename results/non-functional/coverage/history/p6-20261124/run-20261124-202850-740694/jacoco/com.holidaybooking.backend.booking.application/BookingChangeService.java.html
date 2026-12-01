@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingChangeService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.application</a> &gt; <span class="el_source">BookingChangeService.java</span></div><h1>BookingChangeService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.application;
+
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.catalog.domain.CatalogRepository;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.notification.application.NotificationService;
+import com.holidaybooking.backend.payment.domain.*;
+import com.holidaybooking.backend.shared.application.PageResult;
+import com.holidaybooking.backend.shared.application.RequestFingerprint;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+
+/** CR1/CR2：所有写操作先锁用户，再按升序锁房型/实体房；渠道调用交由支付和退款服务。 */
+@Service
+@RequiredArgsConstructor
+public class BookingChangeService {
+    private final BookingRepository bookings;
+    private final BookingChangeRepository changes;
+    private final BookingService bookingService;
+    private final CatalogRepository catalog;
+    private final IdentityRepository users;
+    private final MembershipService memberships;
+    private final PaymentRepository payments;
+    private final RefundRepository refunds;
+    private final NotificationService notifications;
+    private final OperationStore operations;
+    private final SnapshotCodec codec;
+    private final BookingProperties settings;
+    private final Clock clock;
+
+<span class="fc" id="L38">    public record View(</span>
+            String id,
+            String bookingId,
+            int sourceRevision,
+            String kind,
+            String state,
+            String priceDifference,
+            String currency,
+            Instant expiresAt,
+            String paymentOrderId,
+            QuoteSnapshot proposedStay,
+            List&lt;com.holidaybooking.backend.payment.application.RefundView&gt; refunds) {}
+
+    @Transactional
+    public View quoteCancellation(long user, long bookingId) {
+<span class="fc" id="L53">        users.lock(user);</span>
+<span class="fc" id="L54">        var booking = owned(user, bookingId);</span>
+<span class="fc" id="L55">        ensureIdle(bookingId);</span>
+<span class="fc" id="L56">        cancellable(booking);</span>
+        BigDecimal refund =
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                booking.getStatus() == Booking.Status.CONFIRMED</span>
+<span class="fc" id="L59">                        ? booking.getTotalAmount()</span>
+<span class="fc" id="L60">                        : BigDecimal.ZERO;</span>
+<span class="fc" id="L61">        long id =</span>
+<span class="fc" id="L62">                changes.create(</span>
+                        bookingId,
+<span class="fc" id="L64">                        booking.getCurrentRevision(),</span>
+                        &quot;CANCEL&quot;,
+                        null,
+<span class="fc" id="L67">                        refund.negate(),</span>
+<span class="fc" id="L68">                        clock.instant().plus(settings.getQuoteTtl()),</span>
+<span class="fc" id="L69">                        clock.instant());</span>
+<span class="fc" id="L70">        return view(changes.get(id));</span>
+    }
+
+    @Transactional
+    public View quoteAmendment(
+            long user, long bookingId, Stay stay, List&lt;BookingService.Selection&gt; rooms) {
+<span class="fc" id="L76">        users.lock(user);</span>
+<span class="fc" id="L77">        var booking = owned(user, bookingId);</span>
+<span class="fc" id="L78">        ensureIdle(bookingId);</span>
+<span class="fc" id="L79">        amendable(booking);</span>
+<span class="fc" id="L80">        requireNotice(stay.checkIn());</span>
+<span class="fc" id="L81">        var quote = bookingService.quoteForChange(user, stay, rooms, bookingId);</span>
+<span class="fc" id="L82">        long id =</span>
+<span class="fc" id="L83">                changes.create(</span>
+                        bookingId,
+<span class="fc" id="L85">                        booking.getCurrentRevision(),</span>
+                        &quot;AMEND&quot;,
+<span class="fc" id="L87">                        Long.parseLong(quote.id()),</span>
+<span class="fc" id="L88">                        quote.snapshot().total().subtract(booking.getTotalAmount()),</span>
+<span class="fc" id="L89">                        quote.expiresAt(),</span>
+<span class="fc" id="L90">                        clock.instant());</span>
+<span class="fc" id="L91">        return view(changes.get(id));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public View get(long user, long bookingId, long id) {
+<span class="fc" id="L96">        owned(user, bookingId);</span>
+<span class="fc" id="L97">        var change = changes.get(id);</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (change.bookingId() != bookingId) throw DomainException.missing();</span>
+<span class="fc" id="L99">        return view(change);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult&lt;View&gt; list(long user, long bookingId, int page, int size) {
+<span class="fc" id="L104">        owned(user, bookingId);</span>
+<span class="fc" id="L105">        int offset = PageResult.offset(page, size);</span>
+<span class="fc" id="L106">        return new PageResult&lt;&gt;(</span>
+<span class="fc" id="L107">                changes.ids(bookingId, offset, size).stream()</span>
+<span class="fc" id="L108">                        .map(changes::get)</span>
+<span class="fc" id="L109">                        .map(this::view)</span>
+<span class="fc" id="L110">                        .toList(),</span>
+                page,
+                size,
+<span class="fc" id="L113">                changes.count(bookingId));</span>
+    }
+
+    /** 在发出关单请求前校验报价及幂等键；外部调用后提交事务仍会重新检查。 */
+    @Transactional
+    public boolean validateCancellationForClose(long user, long bookingId, long id, String key) {
+<span class="nc" id="L119">        String hash = RequestFingerprint.hash(key, bookingId + &quot;\n&quot; + id + &quot;\nCANCEL&quot;);</span>
+<span class="nc" id="L120">        users.lock(user);</span>
+<span class="nc" id="L121">        var booking = owned(user, bookingId);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (operations.replay(user, &quot;BOOKING_CHANGE&quot;, key, hash) != null) return false;</span>
+<span class="nc" id="L123">        var change = changes.get(id);</span>
+<span class="nc bnc" id="L124" title="All 4 branches missed.">        if (change.bookingId() != bookingId || !change.kind().equals(&quot;CANCEL&quot;))</span>
+<span class="nc" id="L125">            throw DomainException.missing();</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (!change.state().equals(&quot;QUOTED&quot;)) return false;</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        if (!change.expiresAt().isAfter(clock.instant())</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                || change.revision() != booking.getCurrentRevision()) {</span>
+<span class="nc" id="L129">            throw DomainException.conflict(&quot;CHANGE_QUOTE_STALE&quot;, &quot;变更报价已过期或版本已变化&quot;);</span>
+        }
+<span class="nc" id="L131">        ensureIdle(bookingId);</span>
+<span class="nc" id="L132">        cancellable(booking);</span>
+<span class="nc" id="L133">        return true;</span>
+    }
+
+    @Transactional
+    public View submit(long user, long bookingId, long id, String kind, String key) {
+<span class="fc" id="L138">        String hash = RequestFingerprint.hash(key, bookingId + &quot;\n&quot; + id + &quot;\n&quot; + kind);</span>
+<span class="fc" id="L139">        users.lock(user);</span>
+<span class="fc" id="L140">        var booking = owned(user, bookingId);</span>
+<span class="fc" id="L141">        Long prior = operations.replay(user, &quot;BOOKING_CHANGE&quot;, key, hash);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (prior != null) return view(changes.get(prior));</span>
+<span class="fc" id="L143">        var change = changes.get(id);</span>
+<span class="pc bpc" id="L144" title="2 of 4 branches missed.">        if (change.bookingId() != bookingId || !change.kind().equals(kind))</span>
+<span class="nc" id="L145">            throw DomainException.missing();</span>
+        // Different request keys cannot execute the same quote twice either.
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (!change.state().equals(&quot;QUOTED&quot;)) return view(change);</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (!change.expiresAt().isAfter(clock.instant())</span>
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">                || change.revision() != booking.getCurrentRevision()) {</span>
+<span class="nc" id="L150">            throw DomainException.conflict(&quot;CHANGE_QUOTE_STALE&quot;, &quot;变更报价已过期或预订版本已变化，请重新报价&quot;);</span>
+        }
+<span class="fc" id="L152">        ensureIdle(bookingId);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (kind.equals(&quot;CANCEL&quot;)) {</span>
+<span class="fc" id="L154">            cancellable(booking);</span>
+            BigDecimal expected =
+<span class="fc bfc" id="L156" title="All 2 branches covered.">                    booking.getStatus() == Booking.Status.CONFIRMED</span>
+<span class="fc" id="L157">                            ? booking.getTotalAmount().negate()</span>
+<span class="fc" id="L158">                            : BigDecimal.ZERO;</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">            if (expected.compareTo(change.delta()) != 0)</span>
+<span class="nc" id="L160">                throw DomainException.conflict(&quot;CHANGE_QUOTE_STALE&quot;, &quot;付款状态已变化，请重新获取取消报价&quot;);</span>
+<span class="fc" id="L161">            var order = payments.forBooking(bookingId);</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">            if (payments.attempts(order.getId()).stream().anyMatch(PaymentAttempt::unresolved)) {</span>
+<span class="nc" id="L163">                throw DomainException.conflict(</span>
+                        &quot;PAYMENT_IN_PROGRESS&quot;, &quot;仍有在途付款，请先刷新支付结果；无法确认未付款时不释放库存&quot;);
+            }
+<span class="fc" id="L166">            lockTypes(booking, null);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            if (expected.signum() &lt; 0)</span>
+<span class="fc" id="L168">                refunds.reserve(id, bookingId, expected.negate(), clock.instant());</span>
+<span class="fc" id="L169">            order.expire();</span>
+<span class="fc" id="L170">            booking.cancel();</span>
+<span class="fc" id="L171">            changes.cancelInventory(bookingId);</span>
+<span class="fc" id="L172">            changes.suppressNotifications(bookingId);</span>
+<span class="fc" id="L173">            changes.state(id, &quot;APPLIED&quot;);</span>
+<span class="fc" id="L174">        } else {</span>
+<span class="fc" id="L175">            amendable(booking);</span>
+<span class="fc" id="L176">            var quote = bookings.quote(Objects.requireNonNull(change.quoteId()));</span>
+<span class="fc" id="L177">            quote.consume(clock.instant());</span>
+<span class="fc" id="L178">            var snapshot = codec.decode(quote.getSnapshot());</span>
+<span class="fc" id="L179">            requireNotice(snapshot.checkIn());</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">            if (memberships.ratio(user).compareTo(new BigDecimal(snapshot.discountRatio())) != 0) {</span>
+<span class="nc" id="L181">                throw DomainException.conflict(&quot;MEMBERSHIP_CHANGED&quot;, &quot;会员权益已变化，请重新报价&quot;);</span>
+            }
+<span class="fc" id="L183">            lockTypes(booking, snapshot);</span>
+<span class="fc" id="L184">            var rooms = allocate(bookingId, snapshot);</span>
+<span class="fc" id="L185">            changes.reserve(change, snapshot, rooms);</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">            if (change.delta().signum() &gt; 0) {</span>
+<span class="fc" id="L187">                Instant deadline = clock.instant().plus(settings.getHoldTtl());</span>
+<span class="fc" id="L188">                deadline =</span>
+<span class="fc" id="L189">                        earlier(</span>
+                                deadline,
+<span class="fc" id="L191">                                arrival(booking.getCheckIn()).minus(Duration.ofHours(24)));</span>
+<span class="fc" id="L192">                deadline =</span>
+<span class="fc" id="L193">                        earlier(deadline, arrival(snapshot.checkIn()).minus(Duration.ofHours(24)));</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">                if (!deadline.isAfter(clock.instant()))</span>
+<span class="nc" id="L195">                    throw DomainException.conflict(&quot;CHANGE_WINDOW&quot;, &quot;已无可用补款时间，请联系酒店&quot;);</span>
+<span class="fc" id="L196">                payments.save(PaymentOrder.forChange(user, id, change.delta(), deadline));</span>
+<span class="fc" id="L197">                changes.state(id, &quot;AWAITING_PAYMENT&quot;);</span>
+<span class="fc" id="L198">            } else {</span>
+<span class="fc" id="L199">                applyAmendment(change, booking, snapshot, rooms);</span>
+            }
+        }
+<span class="fc" id="L202">        operations.remember(user, &quot;BOOKING_CHANGE&quot;, key, hash, id, clock.instant());</span>
+<span class="fc" id="L203">        operations.audit(</span>
+<span class="fc" id="L204">                user,</span>
+                &quot;SUBMIT_&quot; + kind,
+                &quot;BOOKING_CHANGE&quot;,
+                id,
+                &quot;policy=FREE_24H_V1&quot;,
+<span class="fc" id="L209">                clock.instant());</span>
+<span class="fc" id="L210">        return view(changes.get(id));</span>
+    }
+
+    /** 由已验签且金额、时效匹配的补款落账事务调用。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void confirm(long id) {
+<span class="fc" id="L216">        var change = changes.get(id);</span>
+<span class="fc" id="L217">        var booking = bookings.booking(change.bookingId());</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (!change.state().equals(&quot;AWAITING_PAYMENT&quot;)</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">                || booking.getStatus() != Booking.Status.CONFIRMED</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">                || change.revision() != booking.getCurrentRevision()) {</span>
+<span class="nc" id="L221">            throw DomainException.conflict(&quot;CHANGE_STATE&quot;, &quot;改订已失效&quot;);</span>
+        }
+<span class="fc" id="L223">        var snapshot = codec.decode(bookings.quote(change.quoteId()).getSnapshot());</span>
+<span class="fc" id="L224">        lockTypes(booking, snapshot);</span>
+<span class="fc" id="L225">        applyAmendment(change, booking, snapshot, changes.allocations(id, snapshot));</span>
+<span class="fc" id="L226">    }</span>
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void expire(long id) {
+<span class="fc" id="L230">        var change = changes.get(id);</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">        if (!change.state().equals(&quot;AWAITING_PAYMENT&quot;)) return;</span>
+<span class="fc" id="L232">        var snapshot = codec.decode(bookings.quote(change.quoteId()).getSnapshot());</span>
+<span class="fc" id="L233">        lockTypes(bookings.booking(change.bookingId()), snapshot);</span>
+<span class="fc" id="L234">        changes.releaseAdditional(id);</span>
+<span class="fc" id="L235">        changes.state(id, &quot;EXPIRED&quot;);</span>
+<span class="fc" id="L236">    }</span>
+
+    private void applyAmendment(
+            BookingChangeRepository.Change change,
+            Booking booking,
+            QuoteSnapshot snapshot,
+            List&lt;BookingRepository.AllocatedRoom&gt; rooms) {
+<span class="fc bfc" id="L243" title="All 2 branches covered.">        if (change.delta().signum() &lt; 0)</span>
+<span class="fc" id="L244">            refunds.reserve(change.id(), booking.getId(), change.delta().negate(), clock.instant());</span>
+<span class="fc" id="L245">        changes.applyInventory(change, snapshot, rooms);</span>
+<span class="fc" id="L246">        changes.suppressNotifications(booking.getId());</span>
+<span class="fc" id="L247">        booking.amend(snapshot);</span>
+<span class="fc" id="L248">        bookings.revision(booking, snapshot, rooms);</span>
+<span class="fc" id="L249">        changes.state(change.id(), &quot;APPLIED&quot;);</span>
+<span class="fc" id="L250">        notifications.schedule(</span>
+<span class="fc" id="L251">                booking.getId(),</span>
+<span class="fc" id="L252">                booking.getCurrentRevision(),</span>
+<span class="fc" id="L253">                booking.getContactEmail(),</span>
+<span class="fc" id="L254">                booking.getContactName(),</span>
+<span class="fc" id="L255">                booking.getCheckIn(),</span>
+<span class="fc" id="L256">                booking.getCheckOut(),</span>
+<span class="fc" id="L257">                booking.getTotalAmount());</span>
+<span class="fc" id="L258">        operations.audit(</span>
+<span class="fc" id="L259">                booking.getUserId(),</span>
+                &quot;AMENDMENT_APPLIED&quot;,
+                &quot;BOOKING_CHANGE&quot;,
+<span class="fc" id="L262">                change.id(),</span>
+<span class="fc" id="L263">                &quot;revision=&quot; + booking.getCurrentRevision(),</span>
+<span class="fc" id="L264">                clock.instant());</span>
+<span class="fc" id="L265">    }</span>
+
+    private List&lt;BookingRepository.AllocatedRoom&gt; allocate(long booking, QuoteSnapshot snapshot) {
+<span class="fc" id="L268">        Map&lt;Long, ArrayDeque&lt;Long&gt;&gt; available = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L269">        Map&lt;Long, String&gt; numbers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L270">        List&lt;BookingRepository.AllocatedRoom&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        for (var line : snapshot.rooms()) {</span>
+<span class="fc" id="L272">            long typeId = Long.parseLong(line.roomTypeId());</span>
+<span class="fc" id="L273">            var type = catalog.type(typeId, true);</span>
+<span class="pc bpc" id="L274" title="2 of 4 branches missed.">            if (!type.isActive() || line.guests() &gt; type.getCapacity())</span>
+<span class="nc" id="L275">                throw DomainException.conflict(&quot;TYPE_CHANGED&quot;, &quot;房型已停用或容量变化&quot;);</span>
+<span class="fc" id="L276">            available.computeIfAbsent(</span>
+<span class="fc" id="L277">                    typeId,</span>
+                    ignored -&gt; {
+<span class="fc" id="L279">                        catalog.rooms(typeId, true)</span>
+<span class="fc" id="L280">                                .forEach(room -&gt; numbers.put(room.getId(), room.getNumber()));</span>
+<span class="fc" id="L281">                        return new ArrayDeque&lt;&gt;(</span>
+<span class="fc" id="L282">                                catalog.availableForChange(</span>
+<span class="fc" id="L283">                                        typeId, snapshot.checkIn(), snapshot.checkOut(), booking));</span>
+                    });
+<span class="fc" id="L285">            Long room = available.get(typeId).poll();</span>
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">            if (room == null) throw DomainException.conflict(&quot;NO_AVAILABILITY&quot;, &quot;新行程没有足够的连续可住房间&quot;);</span>
+<span class="fc" id="L287">            result.add(new BookingRepository.AllocatedRoom(room, numbers.get(room), line));</span>
+<span class="fc" id="L288">        }</span>
+<span class="fc" id="L289">        return result;</span>
+    }
+
+    private void lockTypes(Booking booking, QuoteSnapshot snapshot) {
+<span class="fc" id="L293">        var ids = new TreeSet&lt;Long&gt;();</span>
+<span class="fc" id="L294">        bookings.rooms(booking.getId())</span>
+<span class="fc" id="L295">                .forEach(room -&gt; ids.add(Long.parseLong(room.price().roomTypeId())));</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if (snapshot != null)</span>
+<span class="fc" id="L297">            snapshot.rooms().forEach(room -&gt; ids.add(Long.parseLong(room.roomTypeId())));</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        for (long id : ids) {</span>
+<span class="fc" id="L299">            catalog.type(id, true);</span>
+<span class="fc" id="L300">            catalog.rooms(id, true);</span>
+<span class="fc" id="L301">        }</span>
+<span class="fc" id="L302">    }</span>
+
+    private Booking owned(long user, long booking) {
+<span class="fc" id="L305">        var result = bookings.booking(booking);</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        if (result.getUserId() != user) throw DomainException.missing();</span>
+<span class="fc" id="L307">        return result;</span>
+    }
+
+    private void ensureIdle(long booking) {
+<span class="pc bpc" id="L311" title="1 of 4 branches missed.">        if (changes.active(booking) || refunds.unsettled(booking)) {</span>
+<span class="fc" id="L312">            throw DomainException.conflict(&quot;CHANGE_IN_PROGRESS&quot;, &quot;请先完成当前补款或退款&quot;);</span>
+        }
+<span class="fc" id="L314">    }</span>
+
+    private void cancellable(Booking booking) {
+<span class="fc bfc" id="L317" title="All 2 branches covered.">        if (booking.getStatus() == Booking.Status.CONFIRMED) requireNotice(booking.getCheckIn());</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">        else if (booking.getStatus() != Booking.Status.PENDING_PAYMENT)</span>
+<span class="nc" id="L319">            throw DomainException.conflict(&quot;BOOKING_STATE&quot;, &quot;当前预订不可取消&quot;);</span>
+<span class="fc" id="L320">    }</span>
+
+    private void amendable(Booking booking) {
+<span class="pc bpc" id="L323" title="1 of 2 branches missed.">        if (booking.getStatus() != Booking.Status.CONFIRMED)</span>
+<span class="nc" id="L324">            throw DomainException.conflict(&quot;BOOKING_STATE&quot;, &quot;仅已确认预订可改订&quot;);</span>
+<span class="fc" id="L325">        requireNotice(booking.getCheckIn());</span>
+<span class="fc" id="L326">    }</span>
+
+    private void requireNotice(LocalDate checkIn) {
+<span class="fc bfc" id="L329" title="All 2 branches covered.">        if (arrival(checkIn).isBefore(clock.instant().plus(Duration.ofHours(24)))) {</span>
+<span class="fc" id="L330">            throw DomainException.conflict(&quot;NOTICE_PERIOD&quot;, &quot;取消和改订需至少提前24小时&quot;);</span>
+        }
+<span class="fc" id="L332">    }</span>
+
+    private Instant arrival(LocalDate date) {
+<span class="fc" id="L335">        return date.atTime(settings.getCheckInTime()).atZone(settings.getZone()).toInstant();</span>
+    }
+
+    private static Instant earlier(Instant a, Instant b) {
+<span class="pc bpc" id="L339" title="1 of 2 branches missed.">        return a.isBefore(b) ? a : b;</span>
+    }
+
+    private View view(BookingChangeRepository.Change change) {
+<span class="fc" id="L343">        Long order = changes.paymentOrder(change.id());</span>
+<span class="fc" id="L344">        return new View(</span>
+<span class="fc" id="L345">                Long.toString(change.id()),</span>
+<span class="fc" id="L346">                Long.toString(change.bookingId()),</span>
+<span class="fc" id="L347">                change.revision(),</span>
+<span class="fc" id="L348">                change.kind(),</span>
+<span class="fc" id="L349">                change.state(),</span>
+<span class="fc" id="L350">                change.delta().toPlainString(),</span>
+                &quot;CNY&quot;,
+<span class="fc" id="L352">                change.expiresAt(),</span>
+<span class="fc bfc" id="L353" title="All 2 branches covered.">                order == null ? null : order.toString(),</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">                change.quoteId() == null</span>
+<span class="fc" id="L355">                        ? null</span>
+<span class="fc" id="L356">                        : codec.decode(bookings.quote(change.quoteId()).getSnapshot()),</span>
+<span class="fc" id="L357">                refunds.forChange(change.id()).stream()</span>
+<span class="fc" id="L358">                        .map(com.holidaybooking.backend.payment.application.RefundView::of)</span>
+<span class="fc" id="L359">                        .toList());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,16 @@
+{"utc":"2026-11-25T02:09:51.1297743Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"086fa1ee-cffd-480b-a473-b1816da35af2","durationMs":2209}
+{"utc":"2026-11-25T02:09:53.3523307Z","method":"POST","path":"/auth/register","httpStatus":201,"traceId":"69a23322-cae9-4a2d-8384-eec13b8fbf3a","durationMs":435}
+{"utc":"2026-11-25T02:09:53.7940214Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"4c14fec2-f9d4-4c77-82c0-55508d2f484f","durationMs":35}
+{"utc":"2026-11-25T02:09:53.8309512Z","method":"POST","path":"/auth/login","httpStatus":200,"traceId":"b479522e-bce4-4bcd-878c-d8a0d9fda319","durationMs":737}
+{"utc":"2026-11-25T02:09:54.5728818Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"57d3518c-ebc2-4984-8dc4-fdaa69c8e5ce","durationMs":54}
+{"utc":"2026-11-25T02:09:54.6308230Z","method":"POST","path":"/sandbox/wallet/setup","httpStatus":200,"traceId":"68c7a759-e882-41fe-b189-b8d821188ad4","durationMs":712}
+{"utc":"2026-11-25T02:09:55.3522067Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"9c837990-0bdf-4a86-b148-08b0e78f8521","durationMs":36}
+{"utc":"2026-11-25T02:09:55.3960514Z","method":"POST","path":"/sandbox/wallet/credits","httpStatus":200,"traceId":"5192256b-21e3-468c-8402-4deea3975c6f","durationMs":419}
+{"utc":"2026-11-25T02:09:55.8685466Z","method":"GET","path":"/availability?checkIn=2026-12-09\u0026checkOut=2026-12-10\u0026guestsPerRoom=2\u0026rooms=1","httpStatus":200,"traceId":"2c6d43c5-2a71-4abb-bb6b-dd041654aade","durationMs":94}
+{"utc":"2026-11-25T02:09:55.9697002Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"07b7b933-10e6-414f-b300-44f37e316ba2","durationMs":39}
+{"utc":"2026-11-25T02:09:56.0108750Z","method":"POST","path":"/quotes","httpStatus":201,"traceId":"054d287f-251b-4681-af62-75b05fd82e23","durationMs":135}
+{"utc":"2026-11-25T02:09:56.1546320Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"dec425fb-8b48-453d-a828-cbbd305f4f0d","durationMs":52}
+{"utc":"2026-11-25T02:09:56.2091306Z","method":"POST","path":"/bookings","httpStatus":201,"traceId":"567723da-3cfe-46e0-807a-dba83b0ef5ea","durationMs":188}
+{"utc":"2026-11-25T02:09:56.4170244Z","method":"GET","path":"/payment-orders/6","httpStatus":200,"traceId":"329eb05b-32cf-40fe-831c-b67cd743073e","durationMs":154}
+{"utc":"2026-11-25T02:09:56.6398376Z","method":"GET","path":"/auth/csrf","httpStatus":200,"traceId":"a756d223-4429-4f8c-8027-81c1a6abad3c","durationMs":123}
+{"utc":"2026-11-25T02:09:56.7668472Z","method":"POST","path":"/payment-orders/6/attempts","durationMs":2623}

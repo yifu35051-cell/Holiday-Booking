@@ -1,0 +1,23 @@
+{
+    "priority":  1,
+    "request":  {
+                    "method":  "POST",
+                    "urlPath":  "/channel/create"
+                },
+    "id":  "3384dea0-2a50-4bba-9d38-91bc7f868a86",
+    "response":  {
+                     "transformers":  [
+                                          "response-template"
+                                      ],
+                     "status":  200,
+                     "jsonBody":  {
+                                      "outTradeNo":  "{{jsonPath request.body \u0027$.outTradeNo\u0027}}",
+                                      "operation":  "create",
+                                      "decision":  "ACCEPTED"
+                                  },
+                     "headers":  {
+                                     "Content-Type":  "application/json"
+                                 },
+                     "fixedDelayMilliseconds":  15000
+                 }
+}

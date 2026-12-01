@@ -1,0 +1,11 @@
+{
+    "caseId":  "FI-DB-WRITE",
+    "status":  "BLOCKED",
+    "message":  "Docker command failed (exit 1): engine= os= arch=\r\nerror during connect: Get \"http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/info\": open //./pipe/dockerDesktopLinuxEngine: Access is denied.",
+    "project":  "hb-acceptance-20261125-101447-775-27312",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T02:14:47.8125963Z",
+    "finishedUtc":  "2026-11-25T02:14:49.1863075Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

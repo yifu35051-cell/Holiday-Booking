@@ -1,0 +1,72 @@
+﻿[
+    {
+        "module":  "SandboxPayment",
+        "mavenExitCode":  0,
+        "status":  "PASSED：12 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-230218-496-ce0333\\SandboxPayment\\console.log",
+        "counts":  {
+                       "selected":  12,
+                       "passed":  12,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "MembershipPaid",
+        "mavenExitCode":  0,
+        "status":  "PASSED：2 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-230218-496-ce0333\\MembershipPaid\\console.log",
+        "counts":  {
+                       "selected":  2,
+                       "passed":  2,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Integration",
+        "mavenExitCode":  0,
+        "status":  "PASSED：1 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-230218-496-ce0333\\Integration\\console.log",
+        "counts":  {
+                       "selected":  1,
+                       "passed":  1,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Changes",
+        "mavenExitCode":  0,
+        "status":  "PASSED：7 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-230218-496-ce0333\\Changes\\console.log",
+        "counts":  {
+                       "selected":  7,
+                       "passed":  7,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "MySql",
+        "mavenExitCode":  0,
+        "status":  "PASSED：6 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-230218-496-ce0333\\MySql\\console.log",
+        "counts":  {
+                       "selected":  6,
+                       "passed":  6,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    }
+]

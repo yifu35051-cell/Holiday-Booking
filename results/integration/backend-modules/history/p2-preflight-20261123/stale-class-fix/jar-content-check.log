@@ -1,0 +1,4 @@
+Obsolete classes excluded from rebuilt runtime JAR:
+BOOT-INF/classes/com/holidaybooking/backend/payment/api/MockPaymentController.class
+BOOT-INF/classes/com/holidaybooking/backend/payment/infrastructure/MockPaymentGateway.class
+Installed JAR SHA256: 8f46426817478cad4cb18a808a99976acc68afd2586e0adcc9f13d0f5d831e27

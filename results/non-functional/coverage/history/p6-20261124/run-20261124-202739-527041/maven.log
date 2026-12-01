@@ -1,0 +1,16 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< com.holidaybooking:backend >---------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ backend ---
+[INFO] Copying 2 resources from src\main\resources to target\coverage\run-20261124-202739-527041\classes
+[INFO] Copying 7 resources from src\main\resources to target\coverage\run-20261124-202739-527041\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 104 source files with javac [debug parameters release 21] to target\coverage\run-20261124-202739-527041\classes
+终止批处理操作吗(Y/N)? 
+^C

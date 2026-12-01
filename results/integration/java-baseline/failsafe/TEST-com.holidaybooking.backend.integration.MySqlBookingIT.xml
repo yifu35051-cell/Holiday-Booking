@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.integration.MySqlBookingIT" time="43.027" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="multiTypeFailureRollsBackConsumptionAndAnyInventoryChanges" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="4.016">
+    </testcase>
+  <testcase name="ownershipAndOccupiedRoomProtectionApplyInServices" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="1.71">
+    </testcase>
+  <testcase name="competingCustomersCannotBothBookTheLastRoom" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="1.617">
+    </testcase>
+  <testcase name="pendingBookingPreservesQuoteAndSupportsFilteredQueries" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="1.949">
+    </testcase>
+  <testcase name="quoteLimitsAndOwnershipAreEnforced" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="1.751">
+    </testcase>
+  <testcase name="expiredQuoteAndChangedIdempotencyPayloadAreRejected" classname="com.holidaybooking.backend.integration.MySqlBookingIT" time="1.016">
+    </testcase>
+</testsuite>

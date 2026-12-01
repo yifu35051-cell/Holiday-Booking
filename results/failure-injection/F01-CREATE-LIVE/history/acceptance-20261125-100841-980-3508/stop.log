@@ -1,0 +1,5 @@
+ Container hb-acceptance-20261125-100841-980-3508-frontend-1  Stopping
+ Container hb-acceptance-20261125-100841-980-3508-frontend-1  Stopped
+ Container hb-acceptance-20261125-100841-980-3508-backend-1  Stopping
+ Container hb-acceptance-20261125-100841-980-3508-backend-1  Error while Stopping
+System.Management.Automation.RemoteException

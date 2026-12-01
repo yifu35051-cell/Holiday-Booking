@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JpaBookingRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.infrastructure</a> &gt; <span class="el_source">JpaBookingRepository.java</span></div><h1>JpaBookingRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.infrastructure;
+
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+
+/** 预订持久化适配器；显式存储版本、实体房间和逐晚价格，保留历史计价依据。 */
+@Repository
+@RequiredArgsConstructor
+public class JpaBookingRepository implements BookingRepository {
+    @PersistenceContext private EntityManager entityManager;
+    private final JdbcClient jdbc;
+    private final Clock clock;
+
+    public BookingQuote quote(long id) {
+<span class="fc" id="L25">        var quote = entityManager.find(BookingQuote.class, id);</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">        if (quote == null) {</span>
+<span class="nc" id="L27">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L29">        return quote;</span>
+    }
+
+    public BookingQuote save(BookingQuote quote) {
+<span class="fc" id="L33">        entityManager.persist(quote);</span>
+<span class="fc" id="L34">        entityManager.flush();</span>
+<span class="fc" id="L35">        return quote;</span>
+    }
+
+    public Booking booking(long id) {
+<span class="fc" id="L39">        var booking = entityManager.find(Booking.class, id);</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (booking == null) {</span>
+<span class="nc" id="L41">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L43">        return booking;</span>
+    }
+
+    public Booking save(Booking booking) {
+<span class="fc" id="L47">        entityManager.persist(booking);</span>
+<span class="fc" id="L48">        entityManager.flush();</span>
+<span class="fc" id="L49">        return booking;</span>
+    }
+
+    public void revision(Booking booking, QuoteSnapshot snapshot, List&lt;AllocatedRoom&gt; rooms) {
+<span class="fc" id="L53">        var revisionKey = new GeneratedKeyHolder();</span>
+<span class="fc" id="L54">        jdbc.sql(</span>
+                        &quot;insert into&quot;
+                                + &quot; booking_revision(booking_id,revision_number,discount_ratio,total_amount,created_at)&quot;
+                                + &quot; values(?,?,?,?,?)&quot;)
+<span class="fc" id="L58">                .params(</span>
+<span class="fc" id="L59">                        booking.getId(),</span>
+<span class="fc" id="L60">                        booking.getCurrentRevision(),</span>
+<span class="fc" id="L61">                        new BigDecimal(snapshot.discountRatio()),</span>
+<span class="fc" id="L62">                        snapshot.total(),</span>
+<span class="fc" id="L63">                        JdbcTime.write(clock.instant()))</span>
+<span class="fc" id="L64">                .update(revisionKey, &quot;id&quot;);</span>
+<span class="fc" id="L65">        long revision = Objects.requireNonNull(revisionKey.getKey()).longValue();</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (var room : rooms) {</span>
+<span class="fc" id="L67">            var roomKey = new GeneratedKeyHolder();</span>
+<span class="fc" id="L68">            jdbc.sql(</span>
+                            &quot;insert into&quot;
+                                    + &quot; booking_room(revision_id,room_id,room_number,room_type_id,room_type_name,guests,total_amount)&quot;
+                                    + &quot; values(?,?,?,?,?,?,?)&quot;)
+<span class="fc" id="L72">                    .params(</span>
+<span class="fc" id="L73">                            revision,</span>
+<span class="fc" id="L74">                            room.roomId(),</span>
+<span class="fc" id="L75">                            room.roomNumber(),</span>
+<span class="fc" id="L76">                            Long.parseLong(room.price().roomTypeId()),</span>
+<span class="fc" id="L77">                            room.price().roomTypeName(),</span>
+<span class="fc" id="L78">                            room.price().guests(),</span>
+<span class="fc" id="L79">                            room.price().total())</span>
+<span class="fc" id="L80">                    .update(roomKey, &quot;id&quot;);</span>
+<span class="fc" id="L81">            long line = Objects.requireNonNull(roomKey.getKey()).longValue();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            for (var night : room.price().nights()) {</span>
+<span class="fc" id="L83">                jdbc.sql(</span>
+                                &quot;insert into&quot;
+                                        + &quot; booking_nightly_price(booking_room_id,stay_date,base_price,payable_price)&quot;
+                                        + &quot; values(?,?,?,?)&quot;)
+<span class="fc" id="L87">                        .params(</span>
+<span class="fc" id="L88">                                line,</span>
+<span class="fc" id="L89">                                night.date(),</span>
+<span class="fc" id="L90">                                new BigDecimal(night.basePrice()),</span>
+<span class="fc" id="L91">                                new BigDecimal(night.payablePrice()))</span>
+<span class="fc" id="L92">                        .update();</span>
+<span class="fc" id="L93">            }</span>
+<span class="fc" id="L94">        }</span>
+<span class="fc" id="L95">    }</span>
+
+    public List&lt;BookingRoom&gt; rooms(long bookingId) {
+        // Fetch all nightly snapshots in one query instead of one query for each room.
+<span class="fc" id="L99">        var nights =</span>
+                jdbc
+<span class="fc" id="L101">                        .sql(</span>
+                                &quot;&quot;&quot;
+                select n.* from booking_nightly_price n
+                join booking_room br on br.id=n.booking_room_id
+                join booking_revision rev on rev.id=br.revision_id
+                join booking b on b.id=rev.booking_id and b.current_revision=rev.revision_number
+                where b.id=? order by br.id,n.stay_date
+                &quot;&quot;&quot;)
+<span class="fc" id="L109">                        .param(bookingId)</span>
+<span class="fc" id="L110">                        .query(</span>
+                                (rs, row) -&gt;
+<span class="fc" id="L112">                                        Map.entry(</span>
+<span class="fc" id="L113">                                                rs.getLong(&quot;booking_room_id&quot;),</span>
+                                                new QuoteSnapshot.NightPrice(
+<span class="fc" id="L115">                                                        rs.getDate(&quot;stay_date&quot;).toLocalDate(),</span>
+<span class="fc" id="L116">                                                        rs.getBigDecimal(&quot;base_price&quot;)</span>
+<span class="fc" id="L117">                                                                .toPlainString(),</span>
+<span class="fc" id="L118">                                                        rs.getBigDecimal(&quot;payable_price&quot;)</span>
+<span class="fc" id="L119">                                                                .toPlainString())))</span>
+<span class="fc" id="L120">                        .list()</span>
+<span class="fc" id="L121">                        .stream()</span>
+<span class="fc" id="L122">                        .collect(</span>
+<span class="fc" id="L123">                                java.util.stream.Collectors.groupingBy(</span>
+                                        Map.Entry::getKey,
+<span class="fc" id="L125">                                        java.util.stream.Collectors.mapping(</span>
+                                                Map.Entry::getValue,
+<span class="fc" id="L127">                                                java.util.stream.Collectors.toList())));</span>
+<span class="fc" id="L128">        return jdbc.sql(</span>
+                        &quot;&quot;&quot;
+                select br.* from booking_room br join booking_revision rev on br.revision_id=rev.id
+                join booking b on rev.booking_id=b.id and rev.revision_number=b.current_revision
+                where b.id=? order by br.id
+                &quot;&quot;&quot;)
+<span class="fc" id="L134">                .param(bookingId)</span>
+<span class="fc" id="L135">                .query(</span>
+                        (rs, row) -&gt;
+<span class="fc" id="L137">                                new BookingRoom(</span>
+<span class="fc" id="L138">                                        Long.toString(rs.getLong(&quot;room_id&quot;)),</span>
+<span class="fc" id="L139">                                        rs.getString(&quot;room_number&quot;),</span>
+                                        new QuoteSnapshot.RoomPrice(
+<span class="fc" id="L141">                                                Long.toString(rs.getLong(&quot;room_type_id&quot;)),</span>
+<span class="fc" id="L142">                                                        rs.getString(&quot;room_type_name&quot;),</span>
+<span class="fc" id="L143">                                                rs.getInt(&quot;guests&quot;),</span>
+<span class="fc" id="L144">                                                        nights.getOrDefault(</span>
+<span class="fc" id="L145">                                                                rs.getLong(&quot;id&quot;), List.of()))))</span>
+<span class="fc" id="L146">                .list();</span>
+    }
+
+    private String predicate(Long user, Booking.Status status, LocalDate from, LocalDate to) {
+<span class="fc" id="L150">        return &quot; where 1=1&quot;</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">                + (user != null ? &quot; and userId=:user&quot; : &quot;&quot;)</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">                + (status != null ? &quot; and status=:status&quot; : &quot;&quot;)</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">                + (from != null ? &quot; and checkIn&gt;=:from&quot; : &quot;&quot;)</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">                + (to != null ? &quot; and checkIn&lt;=:to&quot; : &quot;&quot;);</span>
+    }
+
+    private &lt;T&gt; TypedQuery&lt;T&gt; bind(
+            TypedQuery&lt;T&gt; query, Long user, Booking.Status status, LocalDate from, LocalDate to) {
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (user != null) {</span>
+<span class="fc" id="L160">            query.setParameter(&quot;user&quot;, user);</span>
+        }
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (status != null) {</span>
+<span class="fc" id="L163">            query.setParameter(&quot;status&quot;, status);</span>
+        }
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (from != null) {</span>
+<span class="fc" id="L166">            query.setParameter(&quot;from&quot;, from);</span>
+        }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (to != null) {</span>
+<span class="fc" id="L169">            query.setParameter(&quot;to&quot;, to);</span>
+        }
+<span class="fc" id="L171">        return query;</span>
+    }
+
+    public List&lt;Booking&gt; list(
+            Long user, Booking.Status status, LocalDate from, LocalDate to, int offset, int size) {
+<span class="fc" id="L176">        return bind(</span>
+<span class="fc" id="L177">                        entityManager.createQuery(</span>
+                                &quot;from Booking&quot;
+<span class="fc" id="L179">                                        + predicate(user, status, from, to)</span>
+                                        + &quot; order by id desc&quot;,
+                                Booking.class),
+                        user,
+                        status,
+                        from,
+                        to)
+<span class="fc" id="L186">                .setFirstResult(offset)</span>
+<span class="fc" id="L187">                .setMaxResults(size)</span>
+<span class="fc" id="L188">                .getResultList();</span>
+    }
+
+    public long count(Long user, Booking.Status status, LocalDate from, LocalDate to) {
+<span class="fc" id="L192">        return bind(</span>
+<span class="fc" id="L193">                        entityManager.createQuery(</span>
+<span class="fc" id="L194">                                &quot;select count(id) from Booking&quot; + predicate(user, status, from, to),</span>
+                                Long.class),
+                        user,
+                        status,
+                        from,
+                        to)
+<span class="fc" id="L200">                .getSingleResult();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

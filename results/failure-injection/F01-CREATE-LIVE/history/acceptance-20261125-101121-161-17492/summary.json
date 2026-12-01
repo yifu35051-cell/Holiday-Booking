@@ -1,0 +1,11 @@
+{
+    "caseId":  "F01-CREATE-LIVE",
+    "status":  "PASS",
+    "message":  "Automated acceptance checks passed. See the API, database, WireMock and worker evidence in this run.",
+    "project":  "hb-acceptance-20261125-101121-161-17492",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T02:11:21.1712990Z",
+    "finishedUtc":  "2026-11-25T02:21:48.2044449Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

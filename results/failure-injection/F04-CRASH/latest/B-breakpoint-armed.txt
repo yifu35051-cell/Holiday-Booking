@@ -1,0 +1,4 @@
+phase=B
+trade=HBcd9f14f3c43041f3b2244c8ca0e62804
+line=124
+armedUtc=2026-11-25T09:25:09.567229100Z

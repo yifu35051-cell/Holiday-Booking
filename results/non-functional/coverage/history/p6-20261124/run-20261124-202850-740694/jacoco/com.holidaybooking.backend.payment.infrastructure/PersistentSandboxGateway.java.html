@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PersistentSandboxGateway.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">PersistentSandboxGateway.java</span></div><h1>PersistentSandboxGateway.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.payment.domain.PaymentGateway;
+import com.holidaybooking.backend.payment.domain.SandboxWalletRepository;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import java.time.Clock;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 本地支付模拟器。渠道状态持久化，重启后仍能查询；仅在 local/test 配置下启用。 */
+@Component
+@Profile({&quot;local&quot;, &quot;test&quot;, &quot;sandbox&quot;})
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression(
+        &quot;'${booking.payment-mode}' == 'mock' or '${booking.payment-mode}' == 'wiremock'&quot;)
+@RequiredArgsConstructor
+public class PersistentSandboxGateway
+        implements PaymentGateway, com.holidaybooking.backend.payment.domain.SandboxChannel {
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final SandboxWalletRepository wallets;
+    private final IdentityRepository users;
+
+    public String provider() {
+<span class="fc" id="L30">        return &quot;MOCK&quot;;</span>
+    }
+
+    @Transactional
+    public Result create(Command command) {
+<span class="fc" id="L35">        insertIfMissing(command, &quot;PENDING&quot;);</span>
+<span class="fc" id="L36">        return query(command);</span>
+    }
+
+    private void insertIfMissing(Command command, String state) {
+        try {
+<span class="fc" id="L41">            jdbc.sql(</span>
+                            &quot;insert into mock_payment(out_trade_no,method,amount,state,expires_at)&quot;
+                                    + &quot; values(?,?,?,?,?)&quot;)
+<span class="fc" id="L44">                    .params(</span>
+<span class="fc" id="L45">                            command.outTradeNo(),</span>
+<span class="fc" id="L46">                            command.method(),</span>
+<span class="fc" id="L47">                            command.amount(),</span>
+                            state,
+<span class="fc" id="L49">                            JdbcTime.write(command.expiresAt()))</span>
+<span class="fc" id="L50">                    .update();</span>
+<span class="fc" id="L51">        } catch (DuplicateKeyException ignored) {</span>
+            /* Merchant order number is the provider's idempotency key. */
+<span class="fc" id="L53">        }</span>
+<span class="fc" id="L54">    }</span>
+
+    public Result query(Command command) {
+<span class="fc" id="L57">        return jdbc.sql(&quot;select * from mock_payment where out_trade_no=?&quot;)</span>
+<span class="fc" id="L58">                .param(command.outTradeNo())</span>
+<span class="fc" id="L59">                .query(</span>
+                        (rs, n) -&gt; {
+<span class="fc" id="L61">                            var paid = JdbcTime.read(rs, &quot;paid_at&quot;);</span>
+<span class="fc" id="L62">                            return new Result(</span>
+<span class="fc" id="L63">                                    command.outTradeNo(),</span>
+<span class="fc" id="L64">                                    State.valueOf(rs.getString(&quot;state&quot;)),</span>
+<span class="fc" id="L65">                                    rs.getBigDecimal(&quot;amount&quot;),</span>
+<span class="fc" id="L66">                                    rs.getString(&quot;trade_no&quot;),</span>
+                                    paid,
+<span class="fc" id="L68">                                    &quot;mock://&quot; + command.outTradeNo());</span>
+                        })
+<span class="fc" id="L70">                .optional()</span>
+<span class="fc" id="L71">                .orElse(new Result(command.outTradeNo(), State.UNKNOWN, null, null, null, null));</span>
+    }
+
+    @Transactional
+    public Result close(Command command) {
+        // A tombstone also prevents a delayed create call from opening an already expired order.
+<span class="fc" id="L77">        insertIfMissing(command, &quot;CLOSED&quot;);</span>
+<span class="fc" id="L78">        jdbc.sql(&quot;update mock_payment set state='CLOSED' where out_trade_no=? and state='PENDING'&quot;)</span>
+<span class="fc" id="L79">                .param(command.outTradeNo())</span>
+<span class="fc" id="L80">                .update();</span>
+<span class="fc" id="L81">        return query(command);</span>
+    }
+
+    @Transactional
+    public void simulate(Command command) {
+<span class="fc" id="L86">        int changed =</span>
+<span class="fc" id="L87">                jdbc.sql(</span>
+                                &quot;update mock_payment set state='PAID',trade_no=?,paid_at=? where&quot;
+                                        + &quot; out_trade_no=? and state='PENDING' and expires_at&gt;?&quot;)
+<span class="fc" id="L90">                        .params(</span>
+<span class="fc" id="L91">                                &quot;MOCK&quot; + command.outTradeNo(),</span>
+<span class="fc" id="L92">                                JdbcTime.write(clock.instant()),</span>
+<span class="fc" id="L93">                                command.outTradeNo(),</span>
+<span class="fc" id="L94">                                JdbcTime.write(clock.instant()))</span>
+<span class="fc" id="L95">                        .update();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (changed &gt; 0) {</span>
+<span class="fc" id="L97">            jdbc.sql(</span>
+                            &quot;insert into sandbox_payment_event(out_trade_no,next_attempt_at,source_trace) values(?,?,?)&quot;)
+<span class="fc" id="L99">                    .params(</span>
+<span class="fc" id="L100">                            command.outTradeNo(),</span>
+<span class="fc" id="L101">                            JdbcTime.write(clock.instant().plusSeconds(2)),</span>
+<span class="fc" id="L102">                            org.slf4j.MDC.get(&quot;traceId&quot;))</span>
+<span class="fc" id="L103">                    .update();</span>
+        }
+<span class="pc bpc" id="L105" title="1 of 4 branches missed.">        if (changed == 0 &amp;&amp; query(command).state() != State.PAID) {</span>
+<span class="nc" id="L106">            throw DomainException.conflict(&quot;MOCK_PAYMENT_STATE&quot;, &quot;模拟支付不存在、已关闭或已到期&quot;);</span>
+        }
+<span class="fc" id="L108">    }</span>
+
+    @Transactional
+    public RefundState refund(RefundCommand command) {
+        // Same lock order as checkout: user first, then channel transaction. Historical seed
+        // payments have no wallet debit and must not create money in a newly opened wallet.
+<span class="fc" id="L114">        var debit = wallets.byReference(&quot;PAYMENT:&quot; + command.outTradeNo());</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (debit.isPresent()) users.lock(debit.get().userId());</span>
+<span class="fc" id="L116">        var paid =</span>
+<span class="fc" id="L117">                jdbc.sql(</span>
+                                &quot;select amount from mock_payment where out_trade_no=? and state='PAID' for update&quot;)
+<span class="fc" id="L119">                        .param(command.outTradeNo())</span>
+<span class="fc" id="L120">                        .query(java.math.BigDecimal.class)</span>
+<span class="fc" id="L121">                        .optional();</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (paid.isEmpty()) return RefundState.UNKNOWN;</span>
+<span class="fc" id="L123">        var prior =</span>
+<span class="fc" id="L124">                jdbc.sql(</span>
+                                &quot;select out_trade_no,amount from mock_refund where request_no=? for update&quot;)
+<span class="fc" id="L126">                        .param(command.requestNo())</span>
+<span class="fc" id="L127">                        .query(</span>
+                                (rs, row) -&gt;
+<span class="fc" id="L129">                                        java.util.Map.entry(rs.getString(1), rs.getBigDecimal(2)))</span>
+<span class="fc" id="L130">                        .optional();</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (prior.isPresent()) {</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">            return prior.get().getKey().equals(command.outTradeNo())</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                            &amp;&amp; prior.get().getValue().compareTo(command.amount()) == 0</span>
+<span class="fc" id="L134">                    ? RefundState.SUCCEEDED</span>
+<span class="nc" id="L135">                    : RefundState.UNKNOWN;</span>
+        }
+<span class="fc" id="L137">        var used =</span>
+                jdbc
+<span class="fc" id="L139">                        .sql(&quot;select amount from mock_refund where out_trade_no=? for update&quot;)</span>
+<span class="fc" id="L140">                        .param(command.outTradeNo())</span>
+<span class="fc" id="L141">                        .query(java.math.BigDecimal.class)</span>
+<span class="fc" id="L142">                        .list()</span>
+<span class="fc" id="L143">                        .stream()</span>
+<span class="fc" id="L144">                        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);</span>
+<span class="pc bpc" id="L145" title="2 of 4 branches missed.">        if (command.amount().signum() &lt;= 0 || used.add(command.amount()).compareTo(paid.get()) &gt; 0)</span>
+<span class="nc" id="L146">            return RefundState.UNKNOWN;</span>
+<span class="fc" id="L147">        jdbc.sql(&quot;insert into mock_refund(request_no,out_trade_no,amount) values(?,?,?)&quot;)</span>
+<span class="fc" id="L148">                .params(command.requestNo(), command.outTradeNo(), command.amount())</span>
+<span class="fc" id="L149">                .update();</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (debit.isPresent()) {</span>
+<span class="fc" id="L151">            wallets.post(</span>
+<span class="fc" id="L152">                    debit.get().userId(),</span>
+                    &quot;REFUND&quot;,
+<span class="fc" id="L154">                    &quot;REFUND:&quot; + command.requestNo(),</span>
+<span class="fc" id="L155">                    command.amount(),</span>
+<span class="fc" id="L156">                    clock.instant());</span>
+        }
+<span class="fc" id="L158">        return RefundState.SUCCEEDED;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

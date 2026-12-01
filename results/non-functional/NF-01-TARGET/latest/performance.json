@@ -1,0 +1,38 @@
+{
+  "case": "NF-01-TARGET",
+  "entry": "http://127.0.0.1:28089",
+  "utc_start": "2026-11-25T10:32:04.169323+00:00",
+  "dataset": {
+    "rooms": 100,
+    "bookings": 10000,
+    "customers": 50
+  },
+  "sessions": 50,
+  "duration_seconds": 300,
+  "pacing": "one request per second per session; alternating endpoints",
+  "jdbc_jar": "mysql-connector-j-9.7.0.jar",
+  "metrics": {
+    "availability": {
+      "samples": 7500,
+      "p50_ms": 24.969,
+      "p95_ms": 186.882,
+      "max_ms": 879.738,
+      "invalid_responses": 0,
+      "http_counts": {
+        "200": 7500
+      }
+    },
+    "bookings": {
+      "samples": 7500,
+      "p50_ms": 15.377,
+      "p95_ms": 115.726,
+      "max_ms": 684.893,
+      "invalid_responses": 0,
+      "http_counts": {
+        "200": 7500
+      }
+    }
+  },
+  "utc_end": "2026-11-25T10:37:08.381257+00:00",
+  "meets_http_latency_and_error_threshold": true
+}

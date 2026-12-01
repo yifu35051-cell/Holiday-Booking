@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserAccount.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.identity.domain</a> &gt; <span class="el_source">UserAccount.java</span></div><h1>UserAccount.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.identity.domain;
+
+import com.holidaybooking.backend.shared.domain.BaseEntity;
+import jakarta.persistence.*;
+import java.util.Locale;
+import lombok.*;
+
+/** 账户身份与管理角色。付费会员权益单独存储，注册时不接受客户端指定角色。 */
+@Getter
+@Entity
+@Table(name = &quot;user_account&quot;)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class UserAccount extends BaseEntity {
+<span class="fc" id="L14">    public enum Role {</span>
+<span class="fc" id="L15">        CUSTOMER,</span>
+<span class="fc" id="L16">        STAFF,</span>
+<span class="fc" id="L17">        ADMIN</span>
+    }
+
+    @Column(nullable = false, unique = true, length = 254)
+    private String email;
+
+    @Column(nullable = false, length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 80)
+    private String displayName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role;
+
+<span class="fc" id="L33">    @Column(nullable = false)</span>
+    private boolean enabled = true;
+
+<span class="fc" id="L36">    public UserAccount(String email, String passwordHash, String displayName, Role role) {</span>
+<span class="fc" id="L37">        this.email = normalize(email);</span>
+<span class="fc" id="L38">        this.passwordHash = passwordHash;</span>
+<span class="fc" id="L39">        this.displayName = displayName.strip();</span>
+<span class="fc" id="L40">        this.role = role;</span>
+<span class="fc" id="L41">    }</span>
+
+    public static String normalize(String email) {
+<span class="fc" id="L44">        return email.strip().toLowerCase(Locale.ROOT);</span>
+    }
+
+    public void changeRole(Role role) {
+<span class="fc" id="L48">        this.role = role;</span>
+<span class="fc" id="L49">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

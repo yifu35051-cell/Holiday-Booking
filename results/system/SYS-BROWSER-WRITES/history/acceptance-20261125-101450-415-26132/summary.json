@@ -1,0 +1,11 @@
+{
+    "caseId":  "SYS-BROWSER-WRITES",
+    "status":  "BLOCKED",
+    "message":  "Docker command failed (exit 1): engine= os= arch=\r\nerror during connect: Get \"http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/info\": open //./pipe/dockerDesktopLinuxEngine: Access is denied.",
+    "project":  "hb-acceptance-20261125-101450-415-26132",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T02:14:50.4364323Z",
+    "finishedUtc":  "2026-11-25T02:14:51.5578434Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

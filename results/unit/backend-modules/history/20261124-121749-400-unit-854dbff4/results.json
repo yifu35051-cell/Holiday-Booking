@@ -1,0 +1,76 @@
+{
+  "startedAt" : "2026-11-24T04:17:49.385799700Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "personalMailUsesAuthenticatedReplyToAndConfiguredFrom",
+    "input" : "smtp模式，MAIL_FROM=system@qq.com；用户customer@qq.com发给staff@qq.com，主题Question、正文Hello",
+    "expected" : "SENT；SMTP From为系统地址、Reply-To为客户地址、To为员工地址，主题正文原样传递",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: system@qq.com", "实际断言值: customer@qq.com", "实际断言值: [staff@qq.com]", "实际断言值: Question", "实际断言值: Hello" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "explicitSmtpRejectionsAreDifferentFromAmbiguousDelivery",
+    "input" : "4xx, 5xx, QUIT error and post-DATA timeout wrapped in Spring Mail exceptions",
+    "expected" : "Temporary refusal retries, permanent refusal fails, ambiguous submission remains UNKNOWN",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: RETRY", "实际断言值: FAILED", "实际断言值: RETRY", "实际断言值: UNKNOWN", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "localAndRestrictedModesDoNotSendMail",
+    "input" : "同一邮件任务分别采用log、disabled和smtp但收件人不在允许名单的配置",
+    "expected" : "依次SIMULATED、FAILED、FAILED；均不调用SMTP发送器",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SIMULATED", "实际断言值: FAILED", "实际断言值: FAILED" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "smtpOutcomesDistinguishAcceptanceRetryAndUncertainty",
+    "input" : "SMTP发送器依次正常返回、抛认证失败、抛发送结果未知异常",
+    "expected" : "依次SENT、FAILED、UNKNOWN；SENT只代表SMTP接受，不代表最终收件",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: FAILED", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "circuitAllowsOnlyOneRecoveryProbe",
+    "input" : "Five consecutive channel failures at t=0; retry at t=29999ms and t=30000ms; one probe succeeds",
+    "expected" : "Circuit rejects calls before 30s, admits one half-open probe, rejects concurrent probe, closes on success",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: true" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "callbackRejectsTamperingAndStaleEvents",
+    "input" : "HMAC secret=32 ASCII characters; timestamp=T0; trade=HB123; tampered body/signature and timestamp T0-301s",
+    "expected" : "Original signature accepted; altered body, malformed signature and stale event rejected",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: true" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "callbackBoundsBodyAndAuthenticatesBeforeParsing",
+    "input" : "Signed UTF-8 JSON, altered bytes, signed non-string trade and 1025-byte body",
+    "expected" : "Only valid signed JSON with a string trade invokes payment reconciliation",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: Only the exact signed UTF-8 callback reached reconciliation" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "httpFailuresAndMismatchedTradesCannotReachLedger",
+    "input" : "POST /channel/create for HB123; HTTP 503, mismatched HB999, oversized and stalled bodies",
+    "expected" : "All invalid responses rejected; a valid matching response reaches the ledger once",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: 503, mismatched, oversized and stalled responses blocked; matching response delegated once" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "walletPinProtectionPreservesLegacyAndBindsAccount",
+    "input" : "Legacy BCrypt PIN, independent 32-byte pepper, correct and wrong PIN/user/key",
+    "expected" : "Legacy PIN can be upgraded; protected hash requires correct PIN, account and key",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: Legacy PIN accepted; protected PIN bound to account and independent key" ],
+    "reason" : ""
+  } ]
+}

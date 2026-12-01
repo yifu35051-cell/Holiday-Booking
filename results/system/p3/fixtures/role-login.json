@@ -1,0 +1,38 @@
+[
+  {
+    "account": "lin.demo@example.test",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "CUSTOMER"
+  },
+  {
+    "account": "zhou.demo@example.test",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "CUSTOMER"
+  },
+  {
+    "account": "chen.demo@example.test",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "CUSTOMER"
+  },
+  {
+    "account": "frontdesk.demo@example.test",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "STAFF"
+  },
+  {
+    "account": "service.demo@example.test",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "STAFF"
+  },
+  {
+    "account": "P3 bootstrap account",
+    "login_http": 200,
+    "session_http": 200,
+    "role": "ADMIN"
+  }
+]

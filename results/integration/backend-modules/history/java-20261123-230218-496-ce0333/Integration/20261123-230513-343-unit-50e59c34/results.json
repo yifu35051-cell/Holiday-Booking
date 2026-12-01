@@ -1,0 +1,12 @@
+{
+  "startedAt" : "2026-11-23T15:05:13.318423400Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.integration.BusinessFlowTest",
+    "method" : "bookingSnapshotPaymentAndNotificationsFormOneConsistentFlow",
+    "input" : "100.05元/晚住2晚，报价后改价999，重复下单，模拟付款并调度通知",
+    "expected" : "快照200.10；同键同ID；支付SUCCEEDED、预订CONFIRMED；2个库存夜、2个任务；确认SIMULATED；D1为11月9日01:00 UTC",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: 200.10", "实际断言值: 200.10", "实际断言值: 1", "实际异常: DomainException: 报价已被使用", "业务错误码: QUOTE_CONSUMED", "实际断言值: SUCCEEDED", "实际断言值: CONFIRMED", "实际断言值: 2", "实际断言值: 2", "实际断言值: SIMULATED", "实际断言值: 2026-11-09T01:00" ],
+    "reason" : ""
+  } ]
+}

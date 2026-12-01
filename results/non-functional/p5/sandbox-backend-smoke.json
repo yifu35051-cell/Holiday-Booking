@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "profile": "sandbox",
+  "payment_mode": "wiremock",
+  "mail_mode": "smtp",
+  "jobs_enabled": false,
+  "readiness_http": 200,
+  "catalog_http": 200,
+  "tested_jar_sha256": "be33f67c0e39894468d161099eaccb9d70ef27156530c6f6a9e9506bd6ef29b9",
+  "environment": "Host JAR on a fresh temporary schema and existing test WireMock. Container/Nginx retest pending."
+}

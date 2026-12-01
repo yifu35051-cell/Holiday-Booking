@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MembershipService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.membership.application</a> &gt; <span class="el_source">MembershipService.java</span></div><h1>MembershipService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.membership.application;
+
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.membership.domain.*;
+import com.holidaybooking.backend.payment.application.PaymentLedger;
+import com.holidaybooking.backend.payment.domain.PaymentRepository;
+import com.holidaybooking.backend.shared.application.PageResult;
+import com.holidaybooking.backend.shared.application.RequestFingerprint;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+
+/** 会员购买与权益激活用例。仅由核验成功的支付流程激活权益。 */
+@Service
+@RequiredArgsConstructor
+public class MembershipService {
+    private final MembershipRepository memberships;
+    private final IdentityRepository users;
+    private final PaymentLedger ledger;
+    private final PaymentRepository payments;
+    private final OperationStore operations;
+    private final BookingProperties settings;
+    private final Clock clock;
+
+<span class="fc" id="L30">    public record PlanView(</span>
+            String id, String name, String fee, String discountRatio, int durationDays) {}
+
+<span class="fc" id="L33">    public record MemberView(</span>
+            boolean active, String discountRatio, Instant validUntil, String planId) {}
+
+<span class="fc" id="L36">    public record PurchaseView(</span>
+            String id,
+            String status,
+            String fee,
+            String discountRatio,
+            int durationDays,
+            Instant expiresAt,
+            String paymentOrderId) {}
+
+    private static PlanView view(MembershipPlan plan) {
+<span class="fc" id="L46">        return new PlanView(</span>
+<span class="fc" id="L47">                plan.getId().toString(),</span>
+<span class="fc" id="L48">                plan.getName(),</span>
+<span class="fc" id="L49">                plan.getFee().toPlainString(),</span>
+<span class="fc" id="L50">                plan.getDiscountRatio().toPlainString(),</span>
+<span class="fc" id="L51">                plan.getDurationDays());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;PlanView&gt; plans() {
+<span class="fc" id="L56">        return memberships.plans().stream().map(MembershipService::view).toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public MemberView me(long user) {
+<span class="fc" id="L61">        return memberships</span>
+<span class="fc" id="L62">                .membership(user)</span>
+<span class="fc" id="L63">                .map(</span>
+                        membership -&gt;
+<span class="fc" id="L65">                                new MemberView(</span>
+<span class="fc" id="L66">                                        membership.active(clock.instant()),</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">                                        membership.active(clock.instant())</span>
+<span class="fc" id="L68">                                                ? membership.getDiscountRatio().toPlainString()</span>
+<span class="pc" id="L69">                                                : &quot;1.0000&quot;,</span>
+<span class="fc" id="L70">                                        membership.getValidUntil(),</span>
+<span class="fc" id="L71">                                        membership.getPlanId().toString()))</span>
+<span class="fc" id="L72">                .orElse(new MemberView(false, &quot;1.0000&quot;, null, null));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal ratio(long user) {
+<span class="fc" id="L77">        return memberships</span>
+<span class="fc" id="L78">                .membership(user)</span>
+<span class="fc" id="L79">                .filter(membership -&gt; membership.active(clock.instant()))</span>
+<span class="fc" id="L80">                .map(Membership::getDiscountRatio)</span>
+<span class="fc" id="L81">                .orElse(BigDecimal.ONE.setScale(4));</span>
+    }
+
+    @Transactional
+    public PurchaseView purchase(long user, long requestedPlan, String key) {
+<span class="fc" id="L86">        String hash = RequestFingerprint.hash(key, Long.toString(requestedPlan));</span>
+<span class="fc" id="L87">        users.lock(user);</span>
+<span class="fc" id="L88">        Long prior = operations.replay(user, &quot;MEMBERSHIP_PURCHASE&quot;, key, hash);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (prior != null) {</span>
+<span class="fc" id="L90">            return purchaseView(memberships.purchase(prior));</span>
+        }
+        // Renew an active membership on its original immutable plan; a lapsed member selects
+        // today's plan.
+<span class="fc" id="L94">        var member = memberships.membership(user);</span>
+<span class="fc" id="L95">        var plan =</span>
+<span class="fc" id="L96">                member.filter(membership -&gt; membership.active(clock.instant()))</span>
+<span class="fc" id="L97">                        .map(membership -&gt; memberships.plan(membership.getPlanId()))</span>
+<span class="fc" id="L98">                        .orElseGet(() -&gt; memberships.plan(requestedPlan));</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (member.filter(membership -&gt; membership.active(clock.instant())).isEmpty()</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                &amp;&amp; !plan.isActive()) {</span>
+<span class="fc" id="L101">            throw DomainException.conflict(&quot;PLAN_RETIRED&quot;, &quot;会员方案已停用&quot;);</span>
+        }
+<span class="fc" id="L103">        var purchase =</span>
+<span class="fc" id="L104">                memberships.save(</span>
+                        new MembershipPurchase(
+<span class="fc" id="L106">                                user, plan, clock.instant().plus(settings.getHoldTtl())));</span>
+<span class="fc" id="L107">        ledger.create(user, null, purchase.getId(), purchase.getFee(), purchase.getExpiresAt());</span>
+<span class="fc" id="L108">        operations.remember(</span>
+<span class="fc" id="L109">                user, &quot;MEMBERSHIP_PURCHASE&quot;, key, hash, purchase.getId(), clock.instant());</span>
+<span class="fc" id="L110">        return purchaseView(purchase);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PurchaseView purchase(long user, long id) {
+<span class="fc" id="L115">        var purchase = memberships.purchase(id);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (purchase.getUserId() != user) {</span>
+<span class="fc" id="L117">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L119">        return purchaseView(purchase);</span>
+    }
+
+    private PurchaseView purchaseView(MembershipPurchase purchase) {
+<span class="fc" id="L123">        return new PurchaseView(</span>
+<span class="fc" id="L124">                purchase.getId().toString(),</span>
+<span class="fc" id="L125">                purchase.getStatus().name(),</span>
+<span class="fc" id="L126">                purchase.getFee().toPlainString(),</span>
+<span class="fc" id="L127">                purchase.getDiscountRatio().toPlainString(),</span>
+<span class="fc" id="L128">                purchase.getDurationDays(),</span>
+<span class="fc" id="L129">                purchase.getExpiresAt(),</span>
+<span class="fc" id="L130">                payments.forPurchase(purchase.getId()).getId().toString());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult&lt;PurchaseView&gt; purchases(long user, int page, int size) {
+<span class="fc" id="L135">        int offset = PageResult.offset(page, size);</span>
+<span class="fc" id="L136">        return new PageResult&lt;&gt;(</span>
+<span class="fc" id="L137">                memberships.purchases(user, offset, size).stream().map(this::purchaseView).toList(),</span>
+                page,
+                size,
+<span class="fc" id="L140">                memberships.countPurchases(user));</span>
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void activate(long purchaseId) {
+<span class="fc" id="L145">        var purchase = memberships.purchase(purchaseId);</span>
+<span class="fc" id="L146">        purchase.activate();</span>
+<span class="fc" id="L147">        var membership =</span>
+                memberships
+<span class="fc" id="L149">                        .membership(purchase.getUserId())</span>
+<span class="fc" id="L150">                        .orElseGet(() -&gt; new Membership(purchase.getUserId()));</span>
+<span class="fc" id="L151">        membership.activate(purchase, clock.instant());</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (membership.getId() == null) {</span>
+<span class="fc" id="L153">            memberships.save(membership);</span>
+        }
+<span class="fc" id="L155">    }</span>
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void expire(long id) {
+<span class="nc" id="L159">        memberships.purchase(id).expire();</span>
+<span class="nc" id="L160">    }</span>
+
+    @Transactional
+    public PlanView createPlan(
+            long actor, String name, BigDecimal fee, BigDecimal ratio, int days) {
+<span class="fc" id="L165">        var plan = memberships.save(new MembershipPlan(name, fee, ratio, days));</span>
+<span class="fc" id="L166">        operations.audit(</span>
+<span class="fc" id="L167">                actor, &quot;CREATE_PLAN&quot;, &quot;MEMBERSHIP_PLAN&quot;, plan.getId(), &quot;&quot;, clock.instant());</span>
+<span class="fc" id="L168">        return view(plan);</span>
+    }
+
+    @Transactional
+    public void retirePlan(long actor, long id) {
+<span class="fc" id="L173">        memberships.plan(id).retire();</span>
+<span class="fc" id="L174">        operations.audit(actor, &quot;RETIRE_PLAN&quot;, &quot;MEMBERSHIP_PLAN&quot;, id, &quot;&quot;, clock.instant());</span>
+<span class="fc" id="L175">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,16 @@
+[
+    {
+        "url":  "/channel/create",
+        "trade":  "HB084d1fb2add54d998bc1719770728a9e",
+        "loggedDate":  "2026-11-25T09:24:14.659Z",
+        "mappingId":  "8fd2ff67-0c6e-418e-a826-49042de920a6",
+        "httpStatus":  200,
+        "timing":  {
+                       "addedDelay":  0,
+                       "processTime":  0,
+                       "responseSendTime":  0,
+                       "serveTime":  0,
+                       "totalTime":  0
+                   }
+    }
+]

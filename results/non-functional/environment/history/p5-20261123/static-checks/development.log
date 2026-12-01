@@ -1,0 +1,2 @@
+﻿Command: docker compose --env-file config/development.env.example -f config/compose.dev.yaml config --quiet
+Exit code: 0

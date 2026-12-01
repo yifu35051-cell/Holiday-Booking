@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingProperties.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.config</a> &gt; <span class="el_source">BookingProperties.java</span></div><h1>BookingProperties.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.config;
+
+import java.time.*;
+import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/** Operational settings; credentials are supplied through environment variables. */
+@Getter
+@Setter
+@ConfigurationProperties(&quot;booking&quot;)
+<span class="fc" id="L13">public class BookingProperties {</span>
+<span class="fc" id="L14">    private ZoneId zone = ZoneId.of(&quot;Asia/Shanghai&quot;);</span>
+<span class="fc" id="L15">    private Duration quoteTtl = Duration.ofMinutes(10);</span>
+<span class="fc" id="L16">    private Duration holdTtl = Duration.ofMinutes(15);</span>
+<span class="fc" id="L17">    private int advanceDays = 365;</span>
+<span class="fc" id="L18">    private int maxNights = 30;</span>
+<span class="fc" id="L19">    private int maxRooms = 10;</span>
+<span class="fc" id="L20">    private LocalTime checkInTime = LocalTime.of(15, 0);</span>
+<span class="fc" id="L21">    private LocalTime reminderTime = LocalTime.of(9, 0);</span>
+    // 基础模式为 D1；配置 3,1 时同时安排 D3 和 D1。
+<span class="fc" id="L23">    private List&lt;Integer&gt; reminderDays = List.of(1);</span>
+<span class="fc" id="L24">    private boolean jobsEnabled = true;</span>
+<span class="fc" id="L25">    private String bootstrapEmail = &quot;&quot;;</span>
+<span class="fc" id="L26">    private String bootstrapPassword = &quot;&quot;;</span>
+<span class="fc" id="L27">    private String paymentMode = &quot;disabled&quot;;</span>
+<span class="fc" id="L28">    private String emailMode = &quot;disabled&quot;;</span>
+<span class="fc" id="L29">    private int emailDailyLimit = 50;</span>
+<span class="fc" id="L30">    private String emailFrom = &quot;&quot;;</span>
+<span class="fc" id="L31">    private List&lt;String&gt; emailAllowlist = List.of();</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

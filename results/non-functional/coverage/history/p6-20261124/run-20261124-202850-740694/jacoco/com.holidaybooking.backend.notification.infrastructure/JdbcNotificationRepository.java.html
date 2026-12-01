@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcNotificationRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.notification.infrastructure</a> &gt; <span class="el_source">JdbcNotificationRepository.java</span></div><h1>JdbcNotificationRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.notification.infrastructure;
+
+import com.holidaybooking.backend.notification.domain.*;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import java.sql.*;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 数据库通知队列。领取任务时检查预订状态、发送截止时间及每日额度。 */
+@Repository
+@RequiredArgsConstructor
+public class JdbcNotificationRepository implements NotificationRepository {
+    private final JdbcClient jdbc;
+    private final Clock clock;
+
+    private Task map(ResultSet rs, int row) throws SQLException {
+<span class="fc" id="L21">        return new Task(</span>
+<span class="fc" id="L22">                rs.getLong(&quot;id&quot;),</span>
+<span class="fc" id="L23">                rs.getLong(&quot;booking_id&quot;),</span>
+<span class="fc" id="L24">                rs.getInt(&quot;revision_number&quot;),</span>
+<span class="fc" id="L25">                rs.getString(&quot;task_type&quot;),</span>
+<span class="fc" id="L26">                rs.getString(&quot;recipient&quot;),</span>
+<span class="fc" id="L27">                rs.getString(&quot;subject&quot;),</span>
+<span class="fc" id="L28">                rs.getString(&quot;body&quot;),</span>
+<span class="fc" id="L29">                rs.getString(&quot;state&quot;),</span>
+<span class="fc" id="L30">                rs.getInt(&quot;attempts&quot;),</span>
+<span class="fc" id="L31">                JdbcTime.read(rs, &quot;due_at&quot;),</span>
+<span class="fc" id="L32">                rs.getString(&quot;lease_token&quot;),</span>
+<span class="fc" id="L33">                rs.getString(&quot;last_error&quot;),</span>
+<span class="fc" id="L34">                rs.getString(&quot;source_trace&quot;));</span>
+    }
+
+    public void schedule(
+            long booking,
+            int revision,
+            String type,
+            String recipient,
+            String subject,
+            String body,
+            Instant due,
+            Instant sendBefore,
+            String state) {
+<span class="fc" id="L47">        jdbc.sql(</span>
+                        &quot;&quot;&quot;
+                        insert into notification_task(booking_id,revision_number,task_type,recipient,subject,body,due_at,send_before,state,attempts,created_at,source_trace)
+                        values(?,?,?,?,?,?,?,?,?,0,?,?)
+                        &quot;&quot;&quot;)
+<span class="fc" id="L52">                .params(</span>
+<span class="fc" id="L53">                        booking,</span>
+<span class="fc" id="L54">                        revision,</span>
+                        type,
+                        recipient,
+                        subject,
+                        body,
+<span class="fc" id="L59">                        JdbcTime.write(due),</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                        sendBefore == null ? null : JdbcTime.write(sendBefore),</span>
+                        state,
+<span class="fc" id="L62">                        JdbcTime.write(clock.instant()),</span>
+<span class="fc" id="L63">                        org.slf4j.MDC.get(&quot;traceId&quot;))</span>
+<span class="fc" id="L64">                .update();</span>
+<span class="fc" id="L65">    }</span>
+
+    public List&lt;Long&gt; due(Instant now, int limit) {
+<span class="fc" id="L68">        return jdbc.sql(</span>
+                        &quot;select id from notification_task where state in ('READY','RETRY') and&quot;
+                                + &quot; due_at&lt;=? order by due_at,id limit ?&quot;)
+<span class="fc" id="L71">                .params(JdbcTime.write(now), limit)</span>
+<span class="fc" id="L72">                .query(Long.class)</span>
+<span class="fc" id="L73">                .list();</span>
+    }
+
+    public Task claim(long id, Instant now, LocalDate budgetDate, int dailyLimit) {
+<span class="fc" id="L77">        var task =</span>
+<span class="fc" id="L78">                jdbc.sql(&quot;select * from notification_task where id=? for update&quot;)</span>
+<span class="fc" id="L79">                        .param(id)</span>
+<span class="fc" id="L80">                        .query(this::map)</span>
+<span class="fc" id="L81">                        .optional()</span>
+<span class="fc" id="L82">                        .orElse(null);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (task == null</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">                || (!task.state().equals(&quot;READY&quot;) &amp;&amp; !task.state().equals(&quot;RETRY&quot;))</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">                || task.dueAt().isAfter(now)) {</span>
+<span class="nc" id="L86">            return null;</span>
+        }
+<span class="fc" id="L88">        boolean eligible =</span>
+<span class="fc" id="L89">                jdbc.sql(</span>
+                                        &quot;select count(*) from booking b join notification_task n on&quot;
+                                                + &quot; n.booking_id=b.id where n.id=? and&quot;
+                                                + &quot; b.status='CONFIRMED' and&quot;
+                                                + &quot; b.current_revision=n.revision_number and&quot;
+                                                + &quot; (n.send_before is null or n.send_before&gt;?)&quot;)
+<span class="fc" id="L95">                                .params(task.id(), JdbcTime.write(now))</span>
+<span class="fc" id="L96">                                .query(Long.class)</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                                .single()</span>
+                        &gt; 0;
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (!eligible) {</span>
+<span class="fc" id="L100">            jdbc.sql(</span>
+                            &quot;update notification_task set state='SKIPPED',last_error='Booking no&quot;
+                                    + &quot; longer eligible' where id=?&quot;)
+<span class="fc" id="L103">                    .param(id)</span>
+<span class="fc" id="L104">                    .update();</span>
+<span class="fc" id="L105">            return null;</span>
+        }
+<span class="fc" id="L107">        var quota =</span>
+<span class="fc" id="L108">                jdbc.sql(</span>
+                                &quot;select budget_date,used_count from notification_quota where id=1&quot;
+                                        + &quot; for update&quot;)
+<span class="fc" id="L111">                        .query((rs, n) -&gt; Map.entry(rs.getDate(1).toLocalDate(), rs.getInt(2)))</span>
+<span class="fc" id="L112">                        .single();</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        int used = quota.getKey().equals(budgetDate) ? quota.getValue() : 0;</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (used &gt;= dailyLimit) {</span>
+<span class="fc" id="L115">            return null;</span>
+        }
+<span class="fc" id="L117">        jdbc.sql(&quot;update notification_quota set budget_date=?,used_count=? where id=1&quot;)</span>
+<span class="fc" id="L118">                .params(budgetDate, used + 1)</span>
+<span class="fc" id="L119">                .update();</span>
+<span class="fc" id="L120">        String token = UUID.randomUUID().toString();</span>
+<span class="fc" id="L121">        jdbc.sql(</span>
+                        &quot;update notification_task set&quot;
+                                + &quot; state='SENDING',attempts=attempts+1,lease_token=?,lease_until=?&quot;
+                                + &quot; where id=?&quot;)
+<span class="fc" id="L125">                .params(token, JdbcTime.write(now.plusSeconds(120)), id)</span>
+<span class="fc" id="L126">                .update();</span>
+<span class="fc" id="L127">        return jdbc.sql(&quot;select * from notification_task where id=?&quot;)</span>
+<span class="fc" id="L128">                .param(id)</span>
+<span class="fc" id="L129">                .query(this::map)</span>
+<span class="fc" id="L130">                .single();</span>
+    }
+
+    public void complete(Task task, String state, String detail, Instant nextAttempt) {
+<span class="fc" id="L134">        jdbc.sql(</span>
+                        &quot;update notification_task set&quot;
+                                + &quot; state=?,last_error=?,due_at=?,delivered_at=?,lease_token=null,lease_until=null&quot;
+                                + &quot; where id=? and state='SENDING' and lease_token=?&quot;)
+<span class="fc" id="L138">                .params(</span>
+                        state,
+                        detail,
+<span class="fc" id="L141">                        JdbcTime.write(nextAttempt),</span>
+<span class="fc bfc" id="L142" title="All 4 branches covered.">                        state.equals(&quot;SENT&quot;) || state.equals(&quot;SIMULATED&quot;)</span>
+<span class="fc" id="L143">                                ? JdbcTime.write(nextAttempt)</span>
+<span class="fc" id="L144">                                : null,</span>
+<span class="fc" id="L145">                        task.id(),</span>
+<span class="fc" id="L146">                        task.leaseToken())</span>
+<span class="fc" id="L147">                .update();</span>
+<span class="fc" id="L148">    }</span>
+
+    public void recoverAbandoned(Instant now) {
+        // SMTP may already have accepted the mail: never blindly retry a crashed sender.
+<span class="fc" id="L152">        jdbc.sql(</span>
+                        &quot;update notification_task set state='UNKNOWN',last_error='Worker lease&quot;
+                                + &quot; expired; delivery may have happened' where state='SENDING' and&quot;
+                                + &quot; lease_until&lt;?&quot;)
+<span class="fc" id="L156">                .param(JdbcTime.write(now))</span>
+<span class="fc" id="L157">                .update();</span>
+<span class="fc" id="L158">    }</span>
+
+    public List&lt;Task&gt; list(int offset, int size) {
+<span class="fc" id="L161">        return jdbc.sql(&quot;select * from notification_task order by id desc limit ? offset ?&quot;)</span>
+<span class="fc" id="L162">                .params(size, offset)</span>
+<span class="fc" id="L163">                .query(this::map)</span>
+<span class="fc" id="L164">                .list();</span>
+    }
+
+    public void retry(long id, Instant now, boolean acknowledgeUnknown) {
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        String condition = acknowledgeUnknown ? &quot;('FAILED','UNKNOWN')&quot; : &quot;('FAILED')&quot;;</span>
+<span class="fc" id="L169">        int changed =</span>
+<span class="fc" id="L170">                jdbc.sql(</span>
+                                &quot;update notification_task set&quot;
+                                        + &quot; state='READY',attempts=0,due_at=?,lease_token=null,lease_until=null&quot;
+                                        + &quot; where id=? and state in &quot;
+                                        + condition)
+<span class="fc" id="L175">                        .params(JdbcTime.write(now), id)</span>
+<span class="fc" id="L176">                        .update();</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (changed == 0) {</span>
+<span class="fc" id="L178">            throw DomainException.conflict(&quot;NOT_RETRYABLE&quot;, &quot;仅失败任务可重试；未知状态需要明确确认重复发送风险&quot;);</span>
+        }
+<span class="fc" id="L180">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

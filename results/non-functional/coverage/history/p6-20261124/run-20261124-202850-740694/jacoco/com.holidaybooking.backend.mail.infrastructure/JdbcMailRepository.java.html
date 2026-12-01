@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcMailRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.infrastructure</a> &gt; <span class="el_source">JdbcMailRepository.java</span></div><h1>JdbcMailRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.infrastructure;
+
+import com.holidaybooking.backend.mail.domain.MailRepository;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import java.sql.*;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+
+/** SQL过滤邮箱所有者；个人删除不影响对方邮箱，也不删除管理员审计视图。 */
+@Repository
+@RequiredArgsConstructor
+public class JdbcMailRepository implements MailRepository {
+    private final JdbcClient jdbc;
+
+    private static final String MAIL =
+            &quot;&quot;&quot;
+            select concat('M',m.id) as mail_id,'PERSONAL' as kind,m.sender_id,m.recipient_id,
+            m.sender_email,m.recipient_email,m.subject,m.body,
+            case when m.reply_to_id is null then null else concat('M',m.reply_to_id) end as reply_to_id,
+            m.created_at,m.delivered_at,m.read_at,m.sender_deleted,m.recipient_deleted,m.state,m.attempts,m.last_error
+            from mail_message m
+            union all
+            select concat('N',n.id),'SYSTEM',null,u.id,'SYSTEM',n.recipient,n.subject,n.body,null,
+            n.created_at,n.delivered_at,
+            r.read_at,false,coalesce(r.deleted,false),n.state,n.attempts,n.last_error
+            from notification_task n left join user_account u on u.email=lower(trim(n.recipient))
+            left join mail_notification_receipt r on r.task_id=n.id and r.user_id=u.id
+            &quot;&quot;&quot;;
+
+    private Message map(ResultSet rs, int row) throws SQLException {
+<span class="fc" id="L36">        return new Message(</span>
+<span class="fc" id="L37">                rs.getString(&quot;mail_id&quot;),</span>
+<span class="fc" id="L38">                rs.getString(&quot;kind&quot;),</span>
+<span class="fc" id="L39">                rs.getObject(&quot;sender_id&quot;, Long.class),</span>
+<span class="fc" id="L40">                rs.getObject(&quot;recipient_id&quot;, Long.class),</span>
+<span class="fc" id="L41">                rs.getString(&quot;sender_email&quot;),</span>
+<span class="fc" id="L42">                rs.getString(&quot;recipient_email&quot;),</span>
+<span class="fc" id="L43">                rs.getString(&quot;subject&quot;),</span>
+<span class="fc" id="L44">                rs.getString(&quot;body&quot;),</span>
+<span class="fc" id="L45">                rs.getString(&quot;reply_to_id&quot;),</span>
+<span class="fc" id="L46">                JdbcTime.read(rs, &quot;created_at&quot;),</span>
+<span class="fc" id="L47">                JdbcTime.read(rs, &quot;delivered_at&quot;),</span>
+<span class="fc" id="L48">                JdbcTime.read(rs, &quot;read_at&quot;),</span>
+<span class="fc" id="L49">                rs.getBoolean(&quot;sender_deleted&quot;),</span>
+<span class="fc" id="L50">                rs.getBoolean(&quot;recipient_deleted&quot;),</span>
+<span class="fc" id="L51">                rs.getString(&quot;state&quot;),</span>
+<span class="fc" id="L52">                rs.getInt(&quot;attempts&quot;),</span>
+<span class="fc" id="L53">                rs.getString(&quot;last_error&quot;));</span>
+    }
+
+    public long create(
+            long sender,
+            long recipient,
+            String senderEmail,
+            String recipientEmail,
+            String subject,
+            String body,
+            Long replyTo,
+            Instant now) {
+<span class="fc" id="L65">        var keys = new GeneratedKeyHolder();</span>
+<span class="fc" id="L66">        jdbc.sql(</span>
+                        &quot;insert into mail_message(sender_id,recipient_id,sender_email,recipient_email,subject,body,reply_to_id,created_at,due_at,source_trace) values(?,?,?,?,?,?,?,?,?,?)&quot;)
+<span class="fc" id="L68">                .params(</span>
+<span class="fc" id="L69">                        sender,</span>
+<span class="fc" id="L70">                        recipient,</span>
+                        senderEmail,
+                        recipientEmail,
+                        subject,
+                        body,
+                        replyTo,
+<span class="fc" id="L76">                        JdbcTime.write(now),</span>
+<span class="fc" id="L77">                        JdbcTime.write(now),</span>
+<span class="fc" id="L78">                        org.slf4j.MDC.get(&quot;traceId&quot;))</span>
+<span class="fc" id="L79">                .update(keys, &quot;id&quot;);</span>
+<span class="fc" id="L80">        return Objects.requireNonNull(keys.getKey()).longValue();</span>
+    }
+
+    public Message get(String id) {
+<span class="fc" id="L84">        return jdbc.sql(&quot;select * from (&quot; + MAIL + &quot;) mail where mail_id=?&quot;)</span>
+<span class="fc" id="L85">                .param(id)</span>
+<span class="fc" id="L86">                .query(this::map)</span>
+<span class="fc" id="L87">                .optional()</span>
+<span class="fc" id="L88">                .orElseThrow(DomainException::missing);</span>
+    }
+
+    private String predicate(Filter filter, Map&lt;String, Object&gt; args) {
+<span class="fc" id="L92">        String where = &quot; where 1=1&quot;;</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (filter.user() != null) {</span>
+<span class="fc" id="L94">            args.put(&quot;user&quot;, filter.user());</span>
+<span class="fc" id="L95">            where +=</span>
+<span class="pc bpc" id="L96" title="1 of 4 branches missed.">                    switch (filter.folder()) {</span>
+                        case INBOX -&gt;
+<span class="fc" id="L98">                                &quot; and recipient_id=:user and delivered_at is not null and recipient_deleted=false&quot;;</span>
+<span class="fc" id="L99">                        case SENT -&gt; &quot; and sender_id=:user and sender_deleted=false&quot;;</span>
+                        case TRASH -&gt;
+<span class="fc" id="L101">                                &quot; and ((recipient_id=:user and delivered_at is not null and recipient_deleted=true) or (sender_id=:user and sender_deleted=true))&quot;;</span>
+<span class="pc" id="L102">                        case ALL -&gt; throw DomainException.invalid(&quot;MAIL_FOLDER&quot;, &quot;普通邮箱不支持ALL&quot;);</span>
+                    };
+        }
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (filter.unreadOnly()) where += &quot; and read_at is null&quot;;</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (filter.senderEmail() != null) {</span>
+<span class="fc" id="L107">            where += &quot; and sender_email=:sender&quot;;</span>
+<span class="fc" id="L108">            args.put(&quot;sender&quot;, filter.senderEmail());</span>
+        }
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        if (filter.recipientEmail() != null) {</span>
+<span class="nc" id="L111">            where += &quot; and recipient_email=:recipient&quot;;</span>
+<span class="nc" id="L112">            args.put(&quot;recipient&quot;, filter.recipientEmail());</span>
+        }
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (filter.state() != null) {</span>
+<span class="nc" id="L115">            where += &quot; and state=:state&quot;;</span>
+<span class="nc" id="L116">            args.put(&quot;state&quot;, filter.state());</span>
+        }
+<span class="fc" id="L118">        return where;</span>
+    }
+
+    public List&lt;Message&gt; list(Filter filter, int offset, int size) {
+<span class="fc" id="L122">        var args = new HashMap&lt;String, Object&gt;();</span>
+<span class="fc" id="L123">        String where = predicate(filter, args);</span>
+<span class="fc" id="L124">        args.put(&quot;size&quot;, size);</span>
+<span class="fc" id="L125">        args.put(&quot;offset&quot;, offset);</span>
+<span class="fc" id="L126">        return jdbc.sql(</span>
+                        &quot;select * from (&quot;
+                                + MAIL
+                                + &quot;) mail&quot;
+                                + where
+                                + &quot; order by created_at desc,mail_id desc limit :size offset :offset&quot;)
+<span class="fc" id="L132">                .params(args)</span>
+<span class="fc" id="L133">                .query(this::map)</span>
+<span class="fc" id="L134">                .list();</span>
+    }
+
+    public long count(Filter filter) {
+<span class="fc" id="L138">        var args = new HashMap&lt;String, Object&gt;();</span>
+<span class="fc" id="L139">        String where = predicate(filter, args);</span>
+<span class="fc" id="L140">        return jdbc.sql(&quot;select count(*) from (&quot; + MAIL + &quot;) mail&quot; + where)</span>
+<span class="fc" id="L141">                .params(args)</span>
+<span class="fc" id="L142">                .query(Long.class)</span>
+<span class="fc" id="L143">                .single();</span>
+    }
+
+    public void read(Message message, long user, boolean read, Instant now) {
+<span class="fc" id="L147">        long id = Long.parseLong(message.id().substring(1));</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (message.kind().equals(&quot;PERSONAL&quot;)) {</span>
+<span class="fc" id="L149">            jdbc.sql(&quot;update mail_message set read_at=? where id=? and recipient_id=?&quot;)</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">                    .params(read ? JdbcTime.write(now) : null, id, user)</span>
+<span class="fc" id="L151">                    .update();</span>
+        } else {
+<span class="fc" id="L153">            receipt(id, user);</span>
+<span class="fc" id="L154">            jdbc.sql(&quot;update mail_notification_receipt set read_at=? where task_id=? and user_id=?&quot;)</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">                    .params(read ? JdbcTime.write(now) : null, id, user)</span>
+<span class="fc" id="L156">                    .update();</span>
+        }
+<span class="fc" id="L158">    }</span>
+
+    private void receipt(long id, long user) {
+<span class="fc" id="L161">        jdbc.sql(</span>
+                        &quot;insert into mail_notification_receipt(task_id,user_id) values(?,?) on duplicate key update task_id=task_id&quot;)
+<span class="fc" id="L163">                .params(id, user)</span>
+<span class="fc" id="L164">                .update();</span>
+<span class="fc" id="L165">    }</span>
+
+    public void trash(Message message, long user, Folder folder, boolean deleted) {
+<span class="fc" id="L168">        long id = Long.parseLong(message.id().substring(1));</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (message.kind().equals(&quot;SYSTEM&quot;)) {</span>
+<span class="fc" id="L170">            receipt(id, user);</span>
+<span class="fc" id="L171">            jdbc.sql(&quot;update mail_notification_receipt set deleted=? where task_id=? and user_id=?&quot;)</span>
+<span class="fc" id="L172">                    .params(deleted, id, user)</span>
+<span class="fc" id="L173">                    .update();</span>
+        } else {
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            String column = folder == Folder.SENT ? &quot;sender_deleted&quot; : &quot;recipient_deleted&quot;;</span>
+<span class="fc" id="L176">            jdbc.sql(&quot;update mail_message set &quot; + column + &quot;=? where id=?&quot;)</span>
+<span class="fc" id="L177">                    .params(deleted, id)</span>
+<span class="fc" id="L178">                    .update();</span>
+        }
+<span class="fc" id="L180">    }</span>
+
+    public int sentSince(long sender, Instant since) {
+<span class="fc" id="L183">        return jdbc.sql(&quot;select count(*) from mail_message where sender_id=? and created_at&gt;=?&quot;)</span>
+<span class="fc" id="L184">                .params(sender, JdbcTime.write(since))</span>
+<span class="fc" id="L185">                .query(Integer.class)</span>
+<span class="fc" id="L186">                .single();</span>
+    }
+
+    public void retry(long id, Instant now, boolean acknowledgeUnknown) {
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        String states = acknowledgeUnknown ? &quot;('FAILED','UNKNOWN')&quot; : &quot;('FAILED')&quot;;</span>
+<span class="fc" id="L191">        if (jdbc.sql(</span>
+                                &quot;update mail_message set state='READY',attempts=0,due_at=?,lease_token=null,lease_until=null where id=? and state in &quot;
+                                        + states)
+<span class="fc" id="L194">                        .params(JdbcTime.write(now), id)</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                        .update()</span>
+                == 0) {
+<span class="fc" id="L197">            throw DomainException.conflict(&quot;MAIL_NOT_RETRYABLE&quot;, &quot;仅失败邮件可重试；UNKNOWN须确认可能重复投递&quot;);</span>
+        }
+<span class="fc" id="L199">    }</span>
+
+    public List&lt;Long&gt; due(Instant now, int limit) {
+<span class="fc" id="L202">        return jdbc.sql(</span>
+                        &quot;select id from mail_message where state in ('READY','RETRY') and due_at&lt;=? order by due_at,id limit ?&quot;)
+<span class="fc" id="L204">                .params(JdbcTime.write(now), limit)</span>
+<span class="fc" id="L205">                .query(Long.class)</span>
+<span class="fc" id="L206">                .list();</span>
+    }
+
+    public Work claim(long id, Instant now, LocalDate date, int dailyLimit) {
+<span class="fc" id="L210">        var state =</span>
+<span class="fc" id="L211">                jdbc.sql(&quot;select state from mail_message where id=? and due_at&lt;=? for update&quot;)</span>
+<span class="fc" id="L212">                        .params(id, JdbcTime.write(now))</span>
+<span class="fc" id="L213">                        .query(String.class)</span>
+<span class="fc" id="L214">                        .optional()</span>
+<span class="fc" id="L215">                        .orElse(&quot;&quot;);</span>
+<span class="pc bpc" id="L216" title="1 of 4 branches missed.">        if (!state.equals(&quot;READY&quot;) &amp;&amp; !state.equals(&quot;RETRY&quot;)) return null;</span>
+        // 和预订提醒共享全局SMTP预算，避免两个任务各使用一份额度。
+<span class="fc" id="L218">        var budget =</span>
+<span class="fc" id="L219">                jdbc.sql(</span>
+                                &quot;select budget_date,used_count from notification_quota where id=1 for update&quot;)
+<span class="fc" id="L221">                        .query((rs, row) -&gt; Map.entry(rs.getDate(1).toLocalDate(), rs.getInt(2)))</span>
+<span class="fc" id="L222">                        .single();</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">        int used = budget.getKey().equals(date) ? budget.getValue() : 0;</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">        if (used &gt;= dailyLimit) return null;</span>
+<span class="fc" id="L225">        jdbc.sql(&quot;update notification_quota set budget_date=?,used_count=? where id=1&quot;)</span>
+<span class="fc" id="L226">                .params(date, used + 1)</span>
+<span class="fc" id="L227">                .update();</span>
+<span class="fc" id="L228">        String lease = UUID.randomUUID().toString();</span>
+<span class="fc" id="L229">        jdbc.sql(</span>
+                        &quot;update mail_message set state='SENDING',attempts=attempts+1,lease_token=?,lease_until=? where id=?&quot;)
+<span class="fc" id="L231">                .params(lease, JdbcTime.write(now.plusSeconds(120)), id)</span>
+<span class="fc" id="L232">                .update();</span>
+<span class="fc" id="L233">        return jdbc.sql(&quot;select * from mail_message where id=?&quot;)</span>
+<span class="fc" id="L234">                .param(id)</span>
+<span class="fc" id="L235">                .query(</span>
+                        (rs, row) -&gt;
+<span class="fc" id="L237">                                new Work(</span>
+                                        id,
+<span class="fc" id="L239">                                        rs.getString(&quot;sender_email&quot;),</span>
+<span class="fc" id="L240">                                        rs.getString(&quot;recipient_email&quot;),</span>
+<span class="fc" id="L241">                                        rs.getString(&quot;subject&quot;),</span>
+<span class="fc" id="L242">                                        rs.getString(&quot;body&quot;),</span>
+<span class="fc" id="L243">                                        rs.getInt(&quot;attempts&quot;),</span>
+                                        lease,
+<span class="fc" id="L245">                                        rs.getString(&quot;source_trace&quot;)))</span>
+<span class="fc" id="L246">                .single();</span>
+    }
+
+    public void complete(
+            Work work, String state, String detail, Instant next, Instant deliveredAt) {
+<span class="fc" id="L251">        jdbc.sql(</span>
+                        &quot;update mail_message set state=?,last_error=?,due_at=?,delivered_at=?,lease_token=null,lease_until=null where id=? and state='SENDING' and lease_token=?&quot;)
+<span class="fc" id="L253">                .params(</span>
+                        state,
+                        detail,
+<span class="fc" id="L256">                        JdbcTime.write(next),</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">                        deliveredAt == null ? null : JdbcTime.write(deliveredAt),</span>
+<span class="fc" id="L258">                        work.id(),</span>
+<span class="fc" id="L259">                        work.leaseToken())</span>
+<span class="fc" id="L260">                .update();</span>
+<span class="fc" id="L261">    }</span>
+
+    public void recover(Instant now) {
+<span class="fc" id="L264">        jdbc.sql(</span>
+                        &quot;update mail_message set state='UNKNOWN',last_error='SMTP lease expired; delivery may have happened' where state='SENDING' and lease_until&lt;?&quot;)
+<span class="fc" id="L266">                .param(JdbcTime.write(now))</span>
+<span class="fc" id="L267">                .update();</span>
+<span class="fc" id="L268">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

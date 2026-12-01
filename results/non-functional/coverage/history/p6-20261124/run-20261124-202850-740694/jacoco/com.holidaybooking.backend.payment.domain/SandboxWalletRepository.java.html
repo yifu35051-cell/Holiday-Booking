@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxWalletRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.domain</a> &gt; <span class="el_source">SandboxWalletRepository.java</span></div><h1>SandboxWalletRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/** 沙箱余额和不可重复的资金流水。写入方必须先锁定账户行，并处于同一事务。 */
+public interface SandboxWalletRepository {
+<span class="fc" id="L10">    record Account(</span>
+            long userId, String pinHash, BigDecimal balance, int failures, Instant lockedUntil) {}
+
+<span class="fc" id="L13">    record Entry(</span>
+            long id,
+            long userId,
+            String kind,
+            String reference,
+            BigDecimal amount,
+            BigDecimal balanceAfter,
+            Instant createdAt) {}
+
+    Optional&lt;Account&gt; find(long user);
+
+    void create(long user);
+
+    void setPin(long user, String hash);
+
+    void authentication(long user, int failures, Instant lockedUntil);
+
+    Optional&lt;Entry&gt; byReference(String reference);
+
+    long post(long user, String kind, String reference, BigDecimal amount, Instant now);
+
+    List&lt;Entry&gt; entries(long user, int offset, int size);
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

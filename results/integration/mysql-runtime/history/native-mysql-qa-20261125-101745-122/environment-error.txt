@@ -1,0 +1,1 @@
+Temporary MySQL did not become reachable.

@@ -1,0 +1,73 @@
+{
+  "utc": "2026-11-25T10:37:10.824190+00:00",
+  "services": {
+    "backend": {
+      "container": "d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a",
+      "nano_cpus": 2500000000,
+      "memory_bytes": 4294967296,
+      "memory_and_swap_bytes": 4294967296,
+      "cpuset": "0-3",
+      "state": "running",
+      "oom_killed": false,
+      "restarts": 0,
+      "started_at": "2026-11-25T10:29:43.960850351Z",
+      "cgroup": {
+        "cpu.max": "250000 100000",
+        "memory.max": "4294967296",
+        "memory.swap.max": "0",
+        "cpuset.cpus.effective": "0-3"
+      }
+    },
+    "mysql": {
+      "container": "59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad",
+      "nano_cpus": 1000000000,
+      "memory_bytes": 3221225472,
+      "memory_and_swap_bytes": 3221225472,
+      "cpuset": "0-3",
+      "state": "running",
+      "oom_killed": false,
+      "restarts": 0,
+      "started_at": "2026-11-25T10:29:27.908548971Z",
+      "cgroup": {
+        "cpu.max": "100000 100000",
+        "memory.max": "3221225472",
+        "memory.swap.max": "0",
+        "cpuset.cpus.effective": "0-3"
+      }
+    },
+    "frontend": {
+      "container": "7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996",
+      "nano_cpus": 250000000,
+      "memory_bytes": 268435456,
+      "memory_and_swap_bytes": 268435456,
+      "cpuset": "0-3",
+      "state": "running",
+      "oom_killed": false,
+      "restarts": 0,
+      "started_at": "2026-11-25T10:30:07.485810841Z",
+      "cgroup": {
+        "cpu.max": "25000 100000",
+        "memory.max": "268435456",
+        "memory.swap.max": "0",
+        "cpuset.cpus.effective": "0-3"
+      }
+    },
+    "wiremock": {
+      "container": "c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe",
+      "nano_cpus": 250000000,
+      "memory_bytes": 805306368,
+      "memory_and_swap_bytes": 805306368,
+      "cpuset": "0-3",
+      "state": "running",
+      "oom_killed": false,
+      "restarts": 0,
+      "started_at": "2026-11-25T10:29:27.501177063Z",
+      "cgroup": {
+        "cpu.max": "25000 100000",
+        "memory.max": "805306368",
+        "memory.swap.max": "0",
+        "cpuset.cpus.effective": "0-3"
+      }
+    }
+  }
+}

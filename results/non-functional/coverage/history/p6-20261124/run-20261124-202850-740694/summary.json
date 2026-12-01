@@ -1,0 +1,921 @@
+{
+  "status": "PASS",
+  "jacoco_cli_version": "0.8.12.202403310830",
+  "source": "local release archive",
+  "archive_sha256": "35cf2a2b8937659ecbc8d0d3902dfa7f55b7ed2250e82424036a3e1d12462cd7",
+  "database": "P3 MySQL with fresh isolated test schemas",
+  "counters": {
+    "INSTRUCTION": {
+      "covered": 14179,
+      "missed": 4379
+    },
+    "BRANCH": {
+      "covered": 824,
+      "missed": 518
+    },
+    "LINE": {
+      "covered": 2963,
+      "missed": 913
+    },
+    "COMPLEXITY": {
+      "covered": 830,
+      "missed": 565
+    },
+    "METHOD": {
+      "covered": 563,
+      "missed": 155
+    },
+    "CLASS": {
+      "covered": 140,
+      "missed": 39
+    }
+  },
+  "packages": {
+    "com/holidaybooking/backend/payment/api": {
+      "INSTRUCTION": {
+        "covered": 110,
+        "missed": 177
+      },
+      "BRANCH": {
+        "covered": 9,
+        "missed": 5
+      },
+      "LINE": {
+        "covered": 27,
+        "missed": 31
+      },
+      "COMPLEXITY": {
+        "covered": 8,
+        "missed": 20
+      },
+      "METHOD": {
+        "covered": 5,
+        "missed": 16
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 7
+      }
+    },
+    "com/holidaybooking/backend/catalog/domain": {
+      "INSTRUCTION": {
+        "covered": 62,
+        "missed": 8
+      },
+      "BRANCH": {
+        "covered": 3,
+        "missed": 3
+      },
+      "LINE": {
+        "covered": 20,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 5,
+        "missed": 3
+      },
+      "METHOD": {
+        "covered": 5,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/membership/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 101,
+        "missed": 4
+      },
+      "BRANCH": {
+        "covered": 2,
+        "missed": 2
+      },
+      "LINE": {
+        "covered": 34,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 10,
+        "missed": 2
+      },
+      "METHOD": {
+        "covered": 10,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/membership/application": {
+      "INSTRUCTION": {
+        "covered": 428,
+        "missed": 7
+      },
+      "BRANCH": {
+        "covered": 11,
+        "missed": 1
+      },
+      "LINE": {
+        "covered": 78,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 26,
+        "missed": 2
+      },
+      "METHOD": {
+        "covered": 21,
+        "missed": 1
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend": {
+      "INSTRUCTION": {
+        "covered": 3,
+        "missed": 5
+      },
+      "LINE": {
+        "covered": 1,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 1,
+        "missed": 1
+      },
+      "METHOD": {
+        "covered": 1,
+        "missed": 1
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/catalog/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 469,
+        "missed": 4
+      },
+      "BRANCH": {
+        "covered": 14,
+        "missed": 2
+      },
+      "LINE": {
+        "covered": 98,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 25,
+        "missed": 2
+      },
+      "METHOD": {
+        "covered": 19,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/payment/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 1626,
+        "missed": 866
+      },
+      "BRANCH": {
+        "covered": 84,
+        "missed": 94
+      },
+      "LINE": {
+        "covered": 389,
+        "missed": 221
+      },
+      "COMPLEXITY": {
+        "covered": 84,
+        "missed": 96
+      },
+      "METHOD": {
+        "covered": 62,
+        "missed": 27
+      },
+      "CLASS": {
+        "covered": 10,
+        "missed": 4
+      }
+    },
+    "com/holidaybooking/backend/shared/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 301,
+        "missed": 232
+      },
+      "BRANCH": {
+        "covered": 11,
+        "missed": 13
+      },
+      "LINE": {
+        "covered": 61,
+        "missed": 45
+      },
+      "COMPLEXITY": {
+        "covered": 18,
+        "missed": 13
+      },
+      "METHOD": {
+        "covered": 13,
+        "missed": 6
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 1
+      }
+    },
+    "com/holidaybooking/backend/shared/api": {
+      "INSTRUCTION": {
+        "covered": 124,
+        "missed": 87
+      },
+      "BRANCH": {
+        "covered": 3,
+        "missed": 5
+      },
+      "LINE": {
+        "covered": 25,
+        "missed": 19
+      },
+      "COMPLEXITY": {
+        "covered": 14,
+        "missed": 12
+      },
+      "METHOD": {
+        "covered": 13,
+        "missed": 7
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 1
+      }
+    },
+    "com/holidaybooking/backend/identity/application": {
+      "INSTRUCTION": {
+        "covered": 226,
+        "missed": 10
+      },
+      "BRANCH": {
+        "covered": 19,
+        "missed": 7
+      },
+      "LINE": {
+        "covered": 48,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 14,
+        "missed": 7
+      },
+      "METHOD": {
+        "covered": 8,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/mail/domain": {
+      "INSTRUCTION": {
+        "covered": 268,
+        "missed": 5
+      },
+      "BRANCH": {
+        "covered": 11,
+        "missed": 1
+      },
+      "LINE": {
+        "covered": 27,
+        "missed": 0
+      },
+      "COMPLEXITY": {
+        "covered": 14,
+        "missed": 1
+      },
+      "METHOD": {
+        "covered": 9,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 9,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/membership/api": {
+      "INSTRUCTION": {
+        "covered": 0,
+        "missed": 49
+      },
+      "LINE": {
+        "covered": 0,
+        "missed": 7
+      },
+      "COMPLEXITY": {
+        "covered": 0,
+        "missed": 6
+      },
+      "METHOD": {
+        "covered": 0,
+        "missed": 6
+      },
+      "CLASS": {
+        "covered": 0,
+        "missed": 2
+      }
+    },
+    "com/holidaybooking/backend/booking/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 828,
+        "missed": 6
+      },
+      "BRANCH": {
+        "covered": 29,
+        "missed": 3
+      },
+      "LINE": {
+        "covered": 185,
+        "missed": 2
+      },
+      "COMPLEXITY": {
+        "covered": 42,
+        "missed": 3
+      },
+      "METHOD": {
+        "covered": 29,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/mail/application": {
+      "INSTRUCTION": {
+        "covered": 878,
+        "missed": 98
+      },
+      "BRANCH": {
+        "covered": 84,
+        "missed": 42
+      },
+      "LINE": {
+        "covered": 178,
+        "missed": 19
+      },
+      "COMPLEXITY": {
+        "covered": 55,
+        "missed": 42
+      },
+      "METHOD": {
+        "covered": 32,
+        "missed": 2
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 1
+      }
+    },
+    "com/holidaybooking/backend/booking/domain": {
+      "INSTRUCTION": {
+        "covered": 365,
+        "missed": 12
+      },
+      "BRANCH": {
+        "covered": 21,
+        "missed": 9
+      },
+      "LINE": {
+        "covered": 73,
+        "missed": 3
+      },
+      "COMPLEXITY": {
+        "covered": 28,
+        "missed": 9
+      },
+      "METHOD": {
+        "covered": 22,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 10,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/management/api": {
+      "INSTRUCTION": {
+        "covered": 81,
+        "missed": 293
+      },
+      "BRANCH": {
+        "covered": 0,
+        "missed": 2
+      },
+      "LINE": {
+        "covered": 15,
+        "missed": 57
+      },
+      "COMPLEXITY": {
+        "covered": 9,
+        "missed": 27
+      },
+      "METHOD": {
+        "covered": 9,
+        "missed": 26
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 9
+      }
+    },
+    "com/holidaybooking/backend/notification/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 417,
+        "missed": 2
+      },
+      "BRANCH": {
+        "covered": 23,
+        "missed": 3
+      },
+      "LINE": {
+        "covered": 91,
+        "missed": 1
+      },
+      "COMPLEXITY": {
+        "covered": 19,
+        "missed": 3
+      },
+      "METHOD": {
+        "covered": 9,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/shared/domain": {
+      "INSTRUCTION": {
+        "covered": 172,
+        "missed": 15
+      },
+      "BRANCH": {
+        "covered": 4,
+        "missed": 2
+      },
+      "LINE": {
+        "covered": 36,
+        "missed": 1
+      },
+      "COMPLEXITY": {
+        "covered": 14,
+        "missed": 3
+      },
+      "METHOD": {
+        "covered": 13,
+        "missed": 1
+      },
+      "CLASS": {
+        "covered": 5,
+        "missed": 1
+      }
+    },
+    "com/holidaybooking/backend/booking/api": {
+      "INSTRUCTION": {
+        "covered": 0,
+        "missed": 223
+      },
+      "BRANCH": {
+        "covered": 0,
+        "missed": 2
+      },
+      "LINE": {
+        "covered": 0,
+        "missed": 50
+      },
+      "COMPLEXITY": {
+        "covered": 0,
+        "missed": 17
+      },
+      "METHOD": {
+        "covered": 0,
+        "missed": 16
+      },
+      "CLASS": {
+        "covered": 0,
+        "missed": 6
+      }
+    },
+    "com/holidaybooking/backend/payment/domain": {
+      "INSTRUCTION": {
+        "covered": 460,
+        "missed": 22
+      },
+      "BRANCH": {
+        "covered": 27,
+        "missed": 5
+      },
+      "LINE": {
+        "covered": 95,
+        "missed": 5
+      },
+      "COMPLEXITY": {
+        "covered": 38,
+        "missed": 9
+      },
+      "METHOD": {
+        "covered": 27,
+        "missed": 4
+      },
+      "CLASS": {
+        "covered": 18,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/management/application": {
+      "INSTRUCTION": {
+        "covered": 60,
+        "missed": 2
+      },
+      "BRANCH": {
+        "covered": 1,
+        "missed": 1
+      },
+      "LINE": {
+        "covered": 12,
+        "missed": 0
+      },
+      "COMPLEXITY": {
+        "covered": 3,
+        "missed": 1
+      },
+      "METHOD": {
+        "covered": 3,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/mail/api": {
+      "INSTRUCTION": {
+        "covered": 48,
+        "missed": 121
+      },
+      "LINE": {
+        "covered": 12,
+        "missed": 15
+      },
+      "COMPLEXITY": {
+        "covered": 4,
+        "missed": 13
+      },
+      "METHOD": {
+        "covered": 4,
+        "missed": 13
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 4
+      }
+    },
+    "com/holidaybooking/backend/notification/application": {
+      "INSTRUCTION": {
+        "covered": 331,
+        "missed": 29
+      },
+      "BRANCH": {
+        "covered": 14,
+        "missed": 6
+      },
+      "LINE": {
+        "covered": 75,
+        "missed": 7
+      },
+      "COMPLEXITY": {
+        "covered": 18,
+        "missed": 5
+      },
+      "METHOD": {
+        "covered": 13,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/shared/config": {
+      "INSTRUCTION": {
+        "covered": 535,
+        "missed": 1151
+      },
+      "BRANCH": {
+        "covered": 26,
+        "missed": 94
+      },
+      "LINE": {
+        "covered": 101,
+        "missed": 214
+      },
+      "COMPLEXITY": {
+        "covered": 25,
+        "missed": 69
+      },
+      "METHOD": {
+        "covered": 24,
+        "missed": 10
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 2
+      }
+    },
+    "com/holidaybooking/backend/mail/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 1077,
+        "missed": 76
+      },
+      "BRANCH": {
+        "covered": 87,
+        "missed": 31
+      },
+      "LINE": {
+        "covered": 234,
+        "missed": 12
+      },
+      "COMPLEXITY": {
+        "covered": 57,
+        "missed": 29
+      },
+      "METHOD": {
+        "covered": 26,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/payment/application": {
+      "INSTRUCTION": {
+        "covered": 1994,
+        "missed": 558
+      },
+      "BRANCH": {
+        "covered": 157,
+        "missed": 91
+      },
+      "LINE": {
+        "covered": 403,
+        "missed": 122
+      },
+      "COMPLEXITY": {
+        "covered": 131,
+        "missed": 82
+      },
+      "METHOD": {
+        "covered": 77,
+        "missed": 11
+      },
+      "CLASS": {
+        "covered": 12,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/catalog/api": {
+      "INSTRUCTION": {
+        "covered": 6,
+        "missed": 18
+      },
+      "LINE": {
+        "covered": 1,
+        "missed": 3
+      },
+      "COMPLEXITY": {
+        "covered": 1,
+        "missed": 2
+      },
+      "METHOD": {
+        "covered": 1,
+        "missed": 2
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/booking/application": {
+      "INSTRUCTION": {
+        "covered": 1856,
+        "missed": 144
+      },
+      "BRANCH": {
+        "covered": 106,
+        "missed": 46
+      },
+      "LINE": {
+        "covered": 366,
+        "missed": 30
+      },
+      "COMPLEXITY": {
+        "covered": 76,
+        "missed": 41
+      },
+      "METHOD": {
+        "covered": 40,
+        "missed": 1
+      },
+      "CLASS": {
+        "covered": 7,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/catalog/application": {
+      "INSTRUCTION": {
+        "covered": 537,
+        "missed": 20
+      },
+      "BRANCH": {
+        "covered": 26,
+        "missed": 10
+      },
+      "LINE": {
+        "covered": 102,
+        "missed": 5
+      },
+      "COMPLEXITY": {
+        "covered": 33,
+        "missed": 10
+      },
+      "METHOD": {
+        "covered": 25,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/identity/api": {
+      "INSTRUCTION": {
+        "covered": 99,
+        "missed": 23
+      },
+      "BRANCH": {
+        "covered": 4,
+        "missed": 0
+      },
+      "LINE": {
+        "covered": 21,
+        "missed": 3
+      },
+      "COMPLEXITY": {
+        "covered": 8,
+        "missed": 2
+      },
+      "METHOD": {
+        "covered": 6,
+        "missed": 2
+      },
+      "CLASS": {
+        "covered": 3,
+        "missed": 1
+      }
+    },
+    "com/holidaybooking/backend/notification/domain": {
+      "INSTRUCTION": {
+        "covered": 42,
+        "missed": 0
+      },
+      "LINE": {
+        "covered": 1,
+        "missed": 0
+      },
+      "COMPLEXITY": {
+        "covered": 1,
+        "missed": 0
+      },
+      "METHOD": {
+        "covered": 1,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/membership/domain": {
+      "INSTRUCTION": {
+        "covered": 149,
+        "missed": 20
+      },
+      "BRANCH": {
+        "covered": 10,
+        "missed": 10
+      },
+      "LINE": {
+        "covered": 40,
+        "missed": 6
+      },
+      "COMPLEXITY": {
+        "covered": 9,
+        "missed": 10
+      },
+      "METHOD": {
+        "covered": 8,
+        "missed": 1
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/identity/infrastructure": {
+      "INSTRUCTION": {
+        "covered": 226,
+        "missed": 82
+      },
+      "BRANCH": {
+        "covered": 17,
+        "missed": 23
+      },
+      "LINE": {
+        "covered": 57,
+        "missed": 20
+      },
+      "COMPLEXITY": {
+        "covered": 19,
+        "missed": 18
+      },
+      "METHOD": {
+        "covered": 15,
+        "missed": 2
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/shared/application": {
+      "INSTRUCTION": {
+        "covered": 250,
+        "missed": 10
+      },
+      "BRANCH": {
+        "covered": 21,
+        "missed": 5
+      },
+      "LINE": {
+        "covered": 43,
+        "missed": 3
+      },
+      "COMPLEXITY": {
+        "covered": 17,
+        "missed": 5
+      },
+      "METHOD": {
+        "covered": 9,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    "com/holidaybooking/backend/identity/domain": {
+      "INSTRUCTION": {
+        "covered": 50,
+        "missed": 0
+      },
+      "LINE": {
+        "covered": 14,
+        "missed": 0
+      },
+      "COMPLEXITY": {
+        "covered": 4,
+        "missed": 0
+      },
+      "METHOD": {
+        "covered": 4,
+        "missed": 0
+      },
+      "CLASS": {
+        "covered": 2,
+        "missed": 0
+      }
+    }
+  }
+}

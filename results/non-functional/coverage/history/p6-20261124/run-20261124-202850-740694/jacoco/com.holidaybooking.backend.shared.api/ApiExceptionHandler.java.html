@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.api</a> &gt; <span class="el_source">ApiExceptionHandler.java</span></div><h1>ApiExceptionHandler.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.api;
+
+import com.holidaybooking.backend.payment.domain.PaymentValidator.PaymentAmountMismatchException;
+import com.holidaybooking.backend.payment.domain.PaymentValidator.UnsupportedPaymentMethodException;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import java.util.List;
+import org.slf4j.*;
+import org.springframework.dao.*;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+
+/** 统一错误响应：业务错误返回稳定错误码，内部异常不向客户端泄露堆栈。 */
+@RestControllerAdvice
+<span class="fc" id="L18">public class ApiExceptionHandler {</span>
+<span class="fc" id="L19">    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);</span>
+
+<span class="nc" id="L21">    public record FieldError(String field, String message) {}</span>
+
+<span class="fc" id="L23">    public record ErrorBody(</span>
+            String code, String message, List&lt;FieldError&gt; fieldErrors, String traceId) {}
+
+    public static ErrorBody body(String code, String message) {
+<span class="fc" id="L27">        return new ErrorBody(code, message, List.of(), MDC.get(&quot;traceId&quot;));</span>
+    }
+
+    @ExceptionHandler(DomainException.class)
+    ResponseEntity&lt;ErrorBody&gt; domain(DomainException e) {
+<span class="fc" id="L32">        int status =</span>
+<span class="pc bpc" id="L33" title="4 of 6 branches missed.">                switch (e.getKind()) {</span>
+<span class="fc" id="L34">                    case INVALID -&gt; 422;</span>
+<span class="nc" id="L35">                    case NOT_FOUND -&gt; 404;</span>
+<span class="nc" id="L36">                    case CONFLICT -&gt; 409;</span>
+<span class="fc" id="L37">                    case FORBIDDEN -&gt; 403;</span>
+<span class="nc" id="L38">                    case UNAVAILABLE -&gt; 503;</span>
+<span class="pc" id="L39">                    case RATE_LIMITED -&gt; 429;</span>
+                };
+<span class="fc" id="L41">        return ResponseEntity.status(status).body(body(e.getCode(), e.getMessage()));</span>
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity&lt;ErrorBody&gt; validation(MethodArgumentNotValidException e) {
+<span class="nc" id="L46">        var fields =</span>
+<span class="nc" id="L47">                e.getBindingResult().getFieldErrors().stream()</span>
+<span class="nc" id="L48">                        .map(f -&gt; new FieldError(f.getField(), f.getDefaultMessage()))</span>
+<span class="nc" id="L49">                        .toList();</span>
+<span class="nc" id="L50">        return ResponseEntity.status(422)</span>
+<span class="nc" id="L51">                .body(new ErrorBody(&quot;VALIDATION_FAILED&quot;, &quot;请检查请求参数&quot;, fields, MDC.get(&quot;traceId&quot;)));</span>
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity&lt;ErrorBody&gt; invalid(IllegalArgumentException e) {
+<span class="nc" id="L56">        return ResponseEntity.status(422).body(body(&quot;INVALID_ARGUMENT&quot;, e.getMessage()));</span>
+    }
+
+    @ExceptionHandler(PaymentAmountMismatchException.class)
+    ResponseEntity&lt;ErrorBody&gt; paymentAmount(PaymentAmountMismatchException exception) {
+<span class="nc" id="L61">        return ResponseEntity.status(422)</span>
+<span class="nc" id="L62">                .body(body(&quot;PAYMENT_AMOUNT_MISMATCH&quot;, exception.getMessage()));</span>
+    }
+
+    @ExceptionHandler(UnsupportedPaymentMethodException.class)
+    ResponseEntity&lt;ErrorBody&gt; paymentMethod(UnsupportedPaymentMethodException exception) {
+<span class="nc" id="L67">        return ResponseEntity.status(422)</span>
+<span class="nc" id="L68">                .body(body(&quot;UNSUPPORTED_PAYMENT_METHOD&quot;, exception.getMessage()));</span>
+    }
+
+    @ExceptionHandler({
+        HttpMessageNotReadableException.class,
+        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+        org.springframework.web.bind.MissingRequestHeaderException.class,
+        org.springframework.web.bind.MissingServletRequestParameterException.class
+    })
+    ResponseEntity&lt;ErrorBody&gt; malformed(Exception e) {
+<span class="fc" id="L78">        return ResponseEntity.badRequest().body(body(&quot;INVALID_REQUEST&quot;, &quot;请求格式或必填参数错误&quot;));</span>
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity&lt;ErrorBody&gt; authentication(AuthenticationException e) {
+<span class="fc" id="L83">        return ResponseEntity.status(401).body(body(&quot;AUTHENTICATION_FAILED&quot;, &quot;邮箱或密码错误，或账号不可用&quot;));</span>
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity&lt;ErrorBody&gt; forbidden(AccessDeniedException e) {
+<span class="fc" id="L88">        return ResponseEntity.status(403).body(body(&quot;FORBIDDEN&quot;, &quot;无权执行此操作&quot;));</span>
+    }
+
+    @ExceptionHandler({
+        DataIntegrityViolationException.class,
+        OptimisticLockingFailureException.class,
+        PessimisticLockingFailureException.class
+    })
+    ResponseEntity&lt;ErrorBody&gt; conflict(Exception e) {
+<span class="nc" id="L97">        return ResponseEntity.status(409).body(body(&quot;DATA_CONFLICT&quot;, &quot;数据已变化或与现有记录冲突，请刷新后重试&quot;));</span>
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity&lt;ErrorBody&gt; unexpected(Exception e) {
+        // 保留 Spring MVC 已确定的 404/405/415 等状态，避免将客户端错误误报为 500。
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        if (e instanceof org.springframework.web.ErrorResponse response) {</span>
+<span class="fc" id="L104">            return ResponseEntity.status(response.getStatusCode())</span>
+<span class="fc" id="L105">                    .body(body(&quot;HTTP_&quot; + response.getStatusCode().value(), &quot;请求不符合接口要求&quot;));</span>
+        }
+<span class="nc" id="L107">        log.error(&quot;Unexpected request failure; trace={}&quot;, MDC.get(&quot;traceId&quot;), e);</span>
+<span class="nc" id="L108">        return ResponseEntity.internalServerError()</span>
+<span class="nc" id="L109">                .body(body(&quot;INTERNAL_ERROR&quot;, &quot;服务暂时无法完成请求，请凭traceId联系管理员&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

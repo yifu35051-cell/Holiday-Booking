@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcBookingChangeRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.infrastructure</a> &gt; <span class="el_source">JdbcBookingChangeRepository.java</span></div><h1>JdbcBookingChangeRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.infrastructure;
+
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class JdbcBookingChangeRepository implements BookingChangeRepository {
+    public List&lt;Long&gt; ids(long booking, int offset, int size) {
+<span class="fc" id="L18">        return jdbc.sql(</span>
+                        &quot;select id from booking_change where booking_id=? order by id desc limit ? offset ?&quot;)
+<span class="fc" id="L20">                .params(booking, size, offset)</span>
+<span class="fc" id="L21">                .query(Long.class)</span>
+<span class="fc" id="L22">                .list();</span>
+    }
+
+    public long count(long booking) {
+<span class="fc" id="L26">        return jdbc.sql(&quot;select count(*) from booking_change where booking_id=?&quot;)</span>
+<span class="fc" id="L27">                .param(booking)</span>
+<span class="fc" id="L28">                .query(Long.class)</span>
+<span class="fc" id="L29">                .single();</span>
+    }
+
+    private final JdbcClient jdbc;
+
+    public Change get(long id) {
+<span class="fc" id="L35">        return jdbc.sql(&quot;select * from booking_change where id=?&quot;)</span>
+<span class="fc" id="L36">                .param(id)</span>
+<span class="fc" id="L37">                .query(</span>
+                        (rs, row) -&gt;
+<span class="fc" id="L39">                                new Change(</span>
+<span class="fc" id="L40">                                        rs.getLong(&quot;id&quot;),</span>
+<span class="fc" id="L41">                                        rs.getLong(&quot;booking_id&quot;),</span>
+<span class="fc" id="L42">                                        rs.getInt(&quot;revision_number&quot;),</span>
+<span class="fc" id="L43">                                        rs.getString(&quot;kind&quot;),</span>
+<span class="fc" id="L44">                                        rs.getString(&quot;state&quot;),</span>
+<span class="fc" id="L45">                                        rs.getObject(&quot;quote_id&quot;, Long.class),</span>
+<span class="fc" id="L46">                                        rs.getBigDecimal(&quot;delta&quot;),</span>
+<span class="fc" id="L47">                                        JdbcTime.read(rs, &quot;expires_at&quot;)))</span>
+<span class="fc" id="L48">                .optional()</span>
+<span class="fc" id="L49">                .orElseThrow(DomainException::missing);</span>
+    }
+
+    public long create(
+            long booking,
+            int revision,
+            String kind,
+            Long quote,
+            BigDecimal delta,
+            Instant expires,
+            Instant now) {
+<span class="fc" id="L60">        var keys = new GeneratedKeyHolder();</span>
+<span class="fc" id="L61">        jdbc.sql(</span>
+                        &quot;insert into booking_change(booking_id,revision_number,kind,state,quote_id,delta,expires_at,created_at) values(?,?,?,'QUOTED',?,?,?,?)&quot;)
+<span class="fc" id="L63">                .params(</span>
+<span class="fc" id="L64">                        booking,</span>
+<span class="fc" id="L65">                        revision,</span>
+                        kind,
+                        quote,
+                        delta,
+<span class="fc" id="L69">                        JdbcTime.write(expires),</span>
+<span class="fc" id="L70">                        JdbcTime.write(now))</span>
+<span class="fc" id="L71">                .update(keys, &quot;id&quot;);</span>
+<span class="fc" id="L72">        return Objects.requireNonNull(keys.getKey()).longValue();</span>
+    }
+
+    public boolean active(long booking) {
+<span class="fc" id="L76">        return jdbc.sql(</span>
+                                &quot;select count(*) from booking_change where booking_id=? and state='AWAITING_PAYMENT'&quot;)
+<span class="fc" id="L78">                        .param(booking)</span>
+<span class="fc" id="L79">                        .query(Long.class)</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                        .single()</span>
+                &gt; 0;
+    }
+
+    public void state(long id, String state) {
+<span class="fc" id="L85">        jdbc.sql(&quot;update booking_change set state=? where id=?&quot;).params(state, id).update();</span>
+<span class="fc" id="L86">    }</span>
+
+    public Long paymentOrder(long change) {
+<span class="fc" id="L89">        return jdbc.sql(&quot;select id from payment_order where booking_change_id=?&quot;)</span>
+<span class="fc" id="L90">                .param(change)</span>
+<span class="fc" id="L91">                .query(Long.class)</span>
+<span class="fc" id="L92">                .optional()</span>
+<span class="fc" id="L93">                .orElse(null);</span>
+    }
+
+    public void reserve(
+            Change change, QuoteSnapshot snapshot, List&lt;BookingRepository.AllocatedRoom&gt; rooms) {
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (int i = 0; i &lt; rooms.size(); i++) {</span>
+<span class="fc" id="L99">            var room = rooms.get(i);</span>
+<span class="fc" id="L100">            jdbc.sql(</span>
+                            &quot;insert into booking_change_room(change_id,line_number,room_id,room_number) values(?,?,?,?)&quot;)
+<span class="fc" id="L102">                    .params(change.id(), i, room.roomId(), room.roomNumber())</span>
+<span class="fc" id="L103">                    .update();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            for (var date : snapshot.stay().dates()) {</span>
+                // 已锁定房型及实体房；本单交集继续 BOOKED，仅新增日期建立 HELD。
+<span class="fc" id="L106">                long exists =</span>
+<span class="fc" id="L107">                        jdbc.sql(&quot;select count(*) from room_night where room_id=? and stay_date=?&quot;)</span>
+<span class="fc" id="L108">                                .params(room.roomId(), date)</span>
+<span class="fc" id="L109">                                .query(Long.class)</span>
+<span class="fc" id="L110">                                .single();</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                if (exists == 0) {</span>
+<span class="fc" id="L112">                    jdbc.sql(</span>
+                                    &quot;insert into room_night(room_id,stay_date,state,booking_id,change_id) values(?,?,'HELD',?,?)&quot;)
+<span class="fc" id="L114">                            .params(room.roomId(), date, change.bookingId(), change.id())</span>
+<span class="fc" id="L115">                            .update();</span>
+                }
+<span class="fc" id="L117">            }</span>
+        }
+<span class="fc" id="L119">    }</span>
+
+    public List&lt;BookingRepository.AllocatedRoom&gt; allocations(long change, QuoteSnapshot snapshot) {
+<span class="fc" id="L122">        return jdbc.sql(&quot;select * from booking_change_room where change_id=? order by line_number&quot;)</span>
+<span class="fc" id="L123">                .param(change)</span>
+<span class="fc" id="L124">                .query(</span>
+                        (rs, row) -&gt;
+<span class="fc" id="L126">                                new BookingRepository.AllocatedRoom(</span>
+<span class="fc" id="L127">                                        rs.getLong(&quot;room_id&quot;),</span>
+<span class="fc" id="L128">                                        rs.getString(&quot;room_number&quot;),</span>
+<span class="fc" id="L129">                                        snapshot.rooms().get(rs.getInt(&quot;line_number&quot;))))</span>
+<span class="fc" id="L130">                .list();</span>
+    }
+
+    public void applyInventory(
+            Change change, QuoteSnapshot snapshot, List&lt;BookingRepository.AllocatedRoom&gt; rooms) {
+        // 只移除本单不再使用的日期/房间，不触及其他预订和封房记录。
+<span class="fc" id="L136">        jdbc.sql(</span>
+                        &quot;&quot;&quot;
+                delete from room_night where booking_id=? and
+                (stay_date&lt;? or stay_date&gt;=? or room_id not in
+                    (select room_id from booking_change_room where change_id=?))
+                &quot;&quot;&quot;)
+<span class="fc" id="L142">                .params(change.bookingId(), snapshot.checkIn(), snapshot.checkOut(), change.id())</span>
+<span class="fc" id="L143">                .update();</span>
+<span class="fc" id="L144">        jdbc.sql(&quot;update room_night set state='BOOKED',change_id=null where booking_id=?&quot;)</span>
+<span class="fc" id="L145">                .param(change.bookingId())</span>
+<span class="fc" id="L146">                .update();</span>
+<span class="fc" id="L147">    }</span>
+
+    public void releaseAdditional(long change) {
+<span class="fc" id="L150">        jdbc.sql(&quot;delete from room_night where change_id=? and state='HELD'&quot;)</span>
+<span class="fc" id="L151">                .param(change)</span>
+<span class="fc" id="L152">                .update();</span>
+<span class="fc" id="L153">    }</span>
+
+    public void cancelInventory(long booking) {
+<span class="fc" id="L156">        jdbc.sql(&quot;delete from room_night where booking_id=?&quot;).param(booking).update();</span>
+<span class="fc" id="L157">    }</span>
+
+    public void suppressNotifications(long booking) {
+<span class="fc" id="L160">        jdbc.sql(</span>
+                        &quot;update notification_task set state='SKIPPED',last_error='Booking cancelled or revised' where booking_id=? and state in ('READY','RETRY','FAILED','UNKNOWN')&quot;)
+<span class="fc" id="L162">                .param(booking)</span>
+<span class="fc" id="L163">                .update();</span>
+<span class="fc" id="L164">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

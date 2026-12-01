@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MembershipPlan.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.membership.domain</a> &gt; <span class="el_source">MembershipPlan.java</span></div><h1>MembershipPlan.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.membership.domain;
+
+import com.holidaybooking.backend.shared.domain.*;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import lombok.*;
+
+/** 会员方案的独立版本。新增方案与停用旧方案不会改写已购买的权益。 */
+@Entity
+@Table(name = &quot;membership_plan&quot;)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class MembershipPlan extends BaseEntity {
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal fee;
+
+    @Column(nullable = false, precision = 5, scale = 4)
+    private BigDecimal discountRatio;
+
+    @Column(nullable = false)
+    private int durationDays;
+
+<span class="fc" id="L26">    @Column(nullable = false)</span>
+    private boolean active = true;
+
+<span class="fc" id="L29">    public MembershipPlan(String name, BigDecimal fee, BigDecimal ratio, int days) {</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (ratio == null</span>
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">                || ratio.signum() &lt;= 0</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">                || ratio.compareTo(BigDecimal.ONE) &gt;= 0</span>
+<span class="pc bpc" id="L33" title="3 of 6 branches missed.">                || ratio.scale() &gt; 4</span>
+                || days &lt; 1
+                || days &gt; 3650) {
+<span class="nc" id="L36">            throw DomainException.invalid(&quot;PLAN&quot;, &quot;会员折扣或期限无效&quot;);</span>
+        }
+<span class="fc" id="L38">        this.name = name.strip();</span>
+<span class="fc" id="L39">        this.fee = new Money(fee).amount();</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (this.fee.signum() == 0) {</span>
+<span class="nc" id="L41">            throw DomainException.invalid(&quot;PLAN&quot;, &quot;会员费必须大于零&quot;);</span>
+        }
+<span class="fc" id="L43">        this.discountRatio = ratio.setScale(4);</span>
+<span class="fc" id="L44">        this.durationDays = days;</span>
+<span class="fc" id="L45">    }</span>
+
+    public void retire() {
+<span class="fc" id="L48">        active = false;</span>
+<span class="fc" id="L49">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

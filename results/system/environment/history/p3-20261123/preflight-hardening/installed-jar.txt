@@ -1,0 +1,2 @@
+backend/target/backend-0.0.1-SNAPSHOT.jar
+SHA256: be33f67c0e39894468d161099eaccb9d70ef27156530c6f6a9e9506bd6ef29b9

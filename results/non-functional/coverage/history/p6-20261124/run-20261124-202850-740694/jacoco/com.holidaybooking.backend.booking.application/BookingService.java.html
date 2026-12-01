@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.application</a> &gt; <span class="el_source">BookingService.java</span></div><h1>BookingService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.application;
+
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.catalog.application.CatalogService;
+import com.holidaybooking.backend.catalog.domain.*;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.notification.application.NotificationService;
+import com.holidaybooking.backend.payment.application.PaymentLedger;
+import com.holidaybooking.backend.payment.domain.PaymentRepository;
+import com.holidaybooking.backend.shared.application.*;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+
+/** 报价与预订用例。创建预订时原子写入占房、价格快照和应付单，任何一步失败均回滚。 */
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+    private final BookingRepository bookings;
+    private final CatalogRepository catalog;
+    private final CatalogService catalogService;
+    private final IdentityRepository users;
+    private final MembershipService memberships;
+    private final PaymentLedger ledger;
+    private final PaymentRepository payments;
+    private final NotificationService notifications;
+    private final OperationStore operations;
+    private final SnapshotCodec codec;
+    private final BookingProperties settings;
+    private final Clock clock;
+
+<span class="fc" id="L38">    public record Selection(long roomTypeId, int rooms, int guestsPerRoom) {}</span>
+
+<span class="fc" id="L40">    public record QuoteView(</span>
+            String id,
+            Instant expiresAt,
+            String totalAmount,
+            String currency,
+            QuoteSnapshot snapshot) {}
+
+<span class="fc" id="L47">    public record BookingView(</span>
+            String id,
+            String userId,
+            String status,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            String totalAmount,
+            String currency,
+            String contactName,
+            String contactEmail,
+            String contactPhone,
+            Instant expiresAt,
+            Instant confirmedAt,
+            int revision,
+            String paymentOrderId,
+            List&lt;BookingRepository.BookingRoom&gt; rooms) {}
+
+    /** 报价只保存价格与权益快照，不锁定库存；创建预订时必须重新校验可用性。 */
+    @Transactional
+    public QuoteView quote(long user, Stay stay, List&lt;Selection&gt; selections) {
+<span class="fc" id="L67">        return quoteForChange(user, stay, selections, null);</span>
+    }
+
+    /** 改订报价允许使用本单已占房晚；最终提交仍需在库存锁下重新分配。 */
+    @Transactional
+    public QuoteView quoteForChange(
+            long user, Stay stay, List&lt;Selection&gt; selections, Long bookingId) {
+<span class="fc" id="L74">        users.lock(user);</span>
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">        if (bookingId != null &amp;&amp; bookings.booking(bookingId).getUserId() != user) {</span>
+<span class="nc" id="L76">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L78">        catalogService.validate(stay);</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (selections == null</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                || selections.isEmpty()</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">                || selections.size() &gt; settings.getMaxRooms()) {</span>
+<span class="nc" id="L82">            throw DomainException.invalid(&quot;SELECTION&quot;, &quot;请选择房型和间数&quot;);</span>
+        }
+<span class="fc" id="L84">        int roomCount = 0;</span>
+<span class="fc" id="L85">        Set&lt;Long&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L86">        List&lt;QuoteSnapshot.RoomPrice&gt; lines = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L87">        BigDecimal ratio = memberships.ratio(user);</span>
+        for (var selection :
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                selections.stream()</span>
+<span class="fc" id="L90">                        .sorted(Comparator.comparingLong(Selection::roomTypeId))</span>
+<span class="fc" id="L91">                        .toList()) {</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (!seen.add(selection.roomTypeId())</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">                    || selection.rooms() &lt; 1</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                    || selection.rooms() &gt; settings.getMaxRooms()) {</span>
+<span class="fc" id="L95">                throw DomainException.invalid(&quot;SELECTION&quot;, &quot;房型不能重复，间数必须为正数&quot;);</span>
+            }
+<span class="fc" id="L97">            roomCount += selection.rooms();</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            if (roomCount &gt; settings.getMaxRooms()) {</span>
+<span class="nc" id="L99">                throw DomainException.invalid(&quot;ROOM_LIMIT&quot;, &quot;超出单笔预订间数限制&quot;);</span>
+            }
+<span class="fc" id="L101">            var type = catalog.type(selection.roomTypeId(), true);</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">            if (!type.isActive()</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                    || selection.guestsPerRoom() &lt; 1</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                    || selection.guestsPerRoom() &gt; type.getCapacity()) {</span>
+<span class="fc" id="L105">                throw DomainException.invalid(&quot;CAPACITY&quot;, &quot;房型不可订或每间人数超出容量&quot;);</span>
+            }
+            var available =
+<span class="fc bfc" id="L108" title="All 2 branches covered.">                    bookingId == null</span>
+<span class="fc" id="L109">                            ? catalog.available(type.getId(), stay.checkIn(), stay.checkOut())</span>
+<span class="fc" id="L110">                            : catalog.availableForChange(</span>
+<span class="fc" id="L111">                                    type.getId(), stay.checkIn(), stay.checkOut(), bookingId);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            if (available.size() &lt; selection.rooms()) {</span>
+<span class="fc" id="L113">                throw DomainException.conflict(&quot;NO_AVAILABILITY&quot;, &quot;所选日期没有足够的连续可住房间&quot;);</span>
+            }
+<span class="fc" id="L115">            var rates = catalog.rates(type.getId(), stay.checkIn(), stay.checkOut());</span>
+<span class="fc" id="L116">            var nights =</span>
+<span class="fc" id="L117">                    stay.dates().stream()</span>
+<span class="fc" id="L118">                            .map(</span>
+                                    date -&gt; {
+<span class="fc" id="L120">                                        Money base =</span>
+                                                new Money(
+<span class="fc" id="L122">                                                        rates.getOrDefault(</span>
+<span class="fc" id="L123">                                                                date, type.getBasePrice()));</span>
+<span class="fc" id="L124">                                        Money payable = base.discounted(ratio);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                                        if (payable.amount().signum() == 0) {</span>
+<span class="fc" id="L126">                                            throw DomainException.invalid(</span>
+                                                    &quot;PRICE_TOO_LOW&quot;, &quot;折扣后的每晚金额必须至少为 0.01 元&quot;);
+                                        }
+<span class="fc" id="L129">                                        return new QuoteSnapshot.NightPrice(</span>
+<span class="fc" id="L130">                                                date, base.text(), payable.text());</span>
+                                    })
+<span class="fc" id="L132">                            .toList();</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            for (int i = 0; i &lt; selection.rooms(); i++) {</span>
+<span class="fc" id="L134">                lines.add(</span>
+                        new QuoteSnapshot.RoomPrice(
+<span class="fc" id="L136">                                type.getId().toString(),</span>
+<span class="fc" id="L137">                                type.getName(),</span>
+<span class="fc" id="L138">                                selection.guestsPerRoom(),</span>
+                                nights));
+            }
+<span class="fc" id="L141">        }</span>
+<span class="fc" id="L142">        var snapshot =</span>
+                new QuoteSnapshot(
+<span class="fc" id="L144">                        stay.checkIn(), stay.checkOut(), ratio.toPlainString(), List.copyOf(lines));</span>
+        // 在写入数据库之前检查总金额上限，避免数据库截断或溢出。
+<span class="fc" id="L146">        new Money(snapshot.total());</span>
+<span class="fc" id="L147">        var quote =</span>
+<span class="fc" id="L148">                bookings.save(</span>
+                        new BookingQuote(
+                                user,
+<span class="fc" id="L151">                                codec.encode(snapshot),</span>
+<span class="fc" id="L152">                                clock.instant().plus(settings.getQuoteTtl())));</span>
+<span class="fc" id="L153">        return new QuoteView(</span>
+<span class="fc" id="L154">                quote.getId().toString(),</span>
+<span class="fc" id="L155">                quote.getExpiresAt(),</span>
+<span class="fc" id="L156">                snapshot.total().toPlainString(),</span>
+                &quot;CNY&quot;,
+                snapshot);
+    }
+
+    /** 在一个事务内消费报价、分配房间、记录逐晚价格并生成应付单。 用户行锁使幂等检查与写入成为同一串行操作，重复提交不会产生第二笔订单。 */
+    @Transactional
+    public BookingView create(
+            long user, long quoteId, String name, String email, String phone, String key) {
+<span class="fc" id="L165">        String hash =</span>
+<span class="fc" id="L166">                RequestFingerprint.hash(key, quoteId + &quot;\n&quot; + name + &quot;\n&quot; + email + &quot;\n&quot; + phone);</span>
+<span class="fc" id="L167">        users.lock(user);</span>
+<span class="fc" id="L168">        Long prior = operations.replay(user, &quot;CREATE_BOOKING&quot;, key, hash);</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (prior != null) {</span>
+<span class="fc" id="L170">            return view(bookings.booking(prior));</span>
+        }
+<span class="fc" id="L172">        var quote = bookings.quote(quoteId);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        if (quote.getUserId() != user) {</span>
+<span class="fc" id="L174">            throw DomainException.missing();</span>
+        }
+        // 消费标记也参与本事务；后续库存不足时，此标记会随事务一起回滚。
+<span class="fc" id="L177">        quote.consume(clock.instant());</span>
+<span class="fc" id="L178">        var snapshot = codec.decode(quote.getSnapshot());</span>
+<span class="fc" id="L179">        catalogService.validate(snapshot.stay());</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (memberships.ratio(user).compareTo(new BigDecimal(snapshot.discountRatio())) != 0) {</span>
+<span class="fc" id="L181">            throw DomainException.conflict(&quot;MEMBERSHIP_CHANGED&quot;, &quot;会员权益已变化，请重新报价&quot;);</span>
+        }
+<span class="fc" id="L183">        var allocations = lockAndAllocateRooms(snapshot);</span>
+
+        // 当日临近入住时间创建的预订，不允许付款窗口延伸到入住截止时间之后。
+<span class="fc" id="L186">        Instant holdDeadline = clock.instant().plus(settings.getHoldTtl());</span>
+<span class="fc" id="L187">        Instant arrivalDeadline =</span>
+<span class="fc" id="L188">                snapshot.checkIn()</span>
+<span class="fc" id="L189">                        .atTime(settings.getCheckInTime())</span>
+<span class="fc" id="L190">                        .atZone(settings.getZone())</span>
+<span class="fc" id="L191">                        .toInstant();</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (arrivalDeadline.isBefore(holdDeadline)) {</span>
+<span class="nc" id="L193">            holdDeadline = arrivalDeadline;</span>
+        }
+<span class="fc" id="L195">        var booking =</span>
+<span class="fc" id="L196">                bookings.save(</span>
+                        new Booking(user, quoteId, snapshot, name, email, phone, holdDeadline));
+<span class="fc" id="L198">        bookings.revision(booking, snapshot, allocations);</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        for (var room : allocations) {</span>
+<span class="fc" id="L200">            catalog.hold(room.roomId(), snapshot.stay().dates(), booking.getId());</span>
+<span class="fc" id="L201">        }</span>
+<span class="fc" id="L202">        ledger.create(</span>
+<span class="fc" id="L203">                user, booking.getId(), null, booking.getTotalAmount(), booking.getExpiresAt());</span>
+<span class="fc" id="L204">        operations.remember(user, &quot;CREATE_BOOKING&quot;, key, hash, booking.getId(), clock.instant());</span>
+<span class="fc" id="L205">        return view(booking);</span>
+    }
+
+    /** 为完整入住区间分配同一间实体房间。 所有写操作按房型 ID、房间 ID 的顺序加锁，避免多房型请求互相反向等待。 任一房型不足时抛出异常，外层事务会回滚报价消费和全部占房。 */
+    private List&lt;BookingRepository.AllocatedRoom&gt; lockAndAllocateRooms(QuoteSnapshot snapshot) {
+<span class="fc" id="L210">        var byType = new TreeMap&lt;Long, List&lt;QuoteSnapshot.RoomPrice&gt;&gt;();</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">        for (var line : snapshot.rooms()) {</span>
+<span class="fc" id="L212">            byType.computeIfAbsent(Long.parseLong(line.roomTypeId()), ignored -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L213">                    .add(line);</span>
+<span class="fc" id="L214">        }</span>
+<span class="fc" id="L215">        List&lt;BookingRepository.AllocatedRoom&gt; allocations = new ArrayList&lt;&gt;();</span>
+        // Lock types, then physical rooms in ascending ID order. All writers use the same order.
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        for (var entry : byType.entrySet()) {</span>
+<span class="fc" id="L218">            var type = catalog.type(entry.getKey(), true);</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">            if (!type.isActive()) {</span>
+<span class="nc" id="L220">                throw DomainException.conflict(&quot;TYPE_INACTIVE&quot;, &quot;房型已停用&quot;);</span>
+            }
+<span class="fc" id="L222">            var rooms = catalog.rooms(type.getId(), true);</span>
+<span class="fc" id="L223">            var available =</span>
+<span class="fc" id="L224">                    catalog.available(type.getId(), snapshot.checkIn(), snapshot.checkOut());</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (available.size() &lt; entry.getValue().size()) {</span>
+<span class="fc" id="L226">                throw DomainException.conflict(&quot;NO_AVAILABILITY&quot;, &quot;房间已被其他顾客预订&quot;);</span>
+            }
+<span class="fc" id="L228">            var indexed = new HashMap&lt;Long, Room&gt;();</span>
+<span class="fc" id="L229">            rooms.forEach(room -&gt; indexed.put(room.getId(), room));</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">            for (int i = 0; i &lt; entry.getValue().size(); i++) {</span>
+<span class="fc" id="L231">                var line = entry.getValue().get(i);</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">                if (line.guests() &gt; type.getCapacity()) {</span>
+<span class="nc" id="L233">                    throw DomainException.conflict(&quot;CAPACITY_CHANGED&quot;, &quot;房型容量已变化&quot;);</span>
+                }
+<span class="fc" id="L235">                var room = indexed.get(available.get(i));</span>
+<span class="fc" id="L236">                allocations.add(</span>
+<span class="fc" id="L237">                        new BookingRepository.AllocatedRoom(room.getId(), room.getNumber(), line));</span>
+            }
+<span class="fc" id="L239">        }</span>
+<span class="fc" id="L240">        return allocations;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public BookingView get(long user, long id, boolean staff) {
+<span class="fc" id="L245">        var booking = bookings.booking(id);</span>
+<span class="pc bpc" id="L246" title="1 of 4 branches missed.">        if (!staff &amp;&amp; booking.getUserId() != user) {</span>
+<span class="fc" id="L247">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L249">        return view(booking);</span>
+    }
+
+<span class="fc" id="L252">    public record BookingSummary(</span>
+            String id,
+            String userId,
+            String status,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            String totalAmount,
+            String currency,
+            String contactName) {
+        static BookingSummary of(Booking b) {
+<span class="fc" id="L262">            return new BookingSummary(</span>
+<span class="fc" id="L263">                    b.getId().toString(),</span>
+<span class="fc" id="L264">                    b.getUserId().toString(),</span>
+<span class="fc" id="L265">                    b.getStatus().name(),</span>
+<span class="fc" id="L266">                    b.getCheckIn(),</span>
+<span class="fc" id="L267">                    b.getCheckOut(),</span>
+<span class="fc" id="L268">                    b.getTotalAmount().toPlainString(),</span>
+                    &quot;CNY&quot;,
+<span class="fc" id="L270">                    b.getContactName());</span>
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult&lt;BookingSummary&gt; list(
+            Long user, Booking.Status status, LocalDate from, LocalDate to, int page, int size) {
+<span class="fc" id="L277">        int offset = PageResult.offset(page, size);</span>
+<span class="pc bpc" id="L278" title="1 of 6 branches missed.">        if (from != null &amp;&amp; to != null &amp;&amp; from.isAfter(to)) {</span>
+<span class="fc" id="L279">            throw DomainException.invalid(&quot;DATE_RANGE&quot;, &quot;日期筛选范围无效&quot;);</span>
+        }
+<span class="fc" id="L281">        return new PageResult&lt;&gt;(</span>
+<span class="fc" id="L282">                bookings.list(user, status, from, to, offset, size).stream()</span>
+<span class="fc" id="L283">                        .map(BookingSummary::of)</span>
+<span class="fc" id="L284">                        .toList(),</span>
+                page,
+                size,
+<span class="fc" id="L287">                bookings.count(user, status, from, to));</span>
+    }
+
+    private BookingView view(Booking booking) {
+<span class="fc" id="L291">        return new BookingView(</span>
+<span class="fc" id="L292">                booking.getId().toString(),</span>
+<span class="fc" id="L293">                booking.getUserId().toString(),</span>
+<span class="fc" id="L294">                booking.getStatus().name(),</span>
+<span class="fc" id="L295">                booking.getCheckIn(),</span>
+<span class="fc" id="L296">                booking.getCheckOut(),</span>
+<span class="fc" id="L297">                booking.getTotalAmount().toPlainString(),</span>
+                &quot;CNY&quot;,
+<span class="fc" id="L299">                booking.getContactName(),</span>
+<span class="fc" id="L300">                booking.getContactEmail(),</span>
+<span class="fc" id="L301">                booking.getContactPhone(),</span>
+<span class="fc" id="L302">                booking.getExpiresAt(),</span>
+<span class="fc" id="L303">                booking.getConfirmedAt(),</span>
+<span class="fc" id="L304">                booking.getCurrentRevision(),</span>
+<span class="fc" id="L305">                payments.forBooking(booking.getId()).getId().toString(),</span>
+<span class="fc" id="L306">                bookings.rooms(booking.getId()));</span>
+    }
+
+    /** 仅供已核验的支付流程调用；确认订单、库存与通知任务必须共同提交。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void confirm(long id, Instant paidAt) {
+<span class="fc" id="L312">        var booking = bookings.booking(id);</span>
+<span class="fc" id="L313">        booking.confirm(paidAt);</span>
+<span class="fc" id="L314">        catalog.confirm(id);</span>
+<span class="fc" id="L315">        notifications.schedule(</span>
+<span class="fc" id="L316">                booking.getId(),</span>
+<span class="fc" id="L317">                booking.getCurrentRevision(),</span>
+<span class="fc" id="L318">                booking.getContactEmail(),</span>
+<span class="fc" id="L319">                booking.getContactName(),</span>
+<span class="fc" id="L320">                booking.getCheckIn(),</span>
+<span class="fc" id="L321">                booking.getCheckOut(),</span>
+<span class="fc" id="L322">                booking.getTotalAmount());</span>
+<span class="fc" id="L323">    }</span>
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void expire(long id) {
+<span class="fc" id="L327">        var booking = bookings.booking(id);</span>
+<span class="fc" id="L328">        booking.expire();</span>
+<span class="fc" id="L329">        catalog.release(id);</span>
+<span class="fc" id="L330">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

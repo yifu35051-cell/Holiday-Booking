@@ -1,0 +1,134 @@
+{
+  "normal": {
+    "status": 200,
+    "query": {
+      "checkIn": "2026-11-25",
+      "checkOut": "2026-11-26",
+      "guestsPerRoom": 2,
+      "rooms": 1
+    },
+    "response": {
+      "data": [
+        {
+          "roomType": {
+            "id": "1",
+            "name": "园景大床房（演示）",
+            "description": "1张1.8米大床，独立卫浴、书桌，适合双人度假。",
+            "capacity": 2,
+            "basePrice": "328.00",
+            "active": true
+          },
+          "availableRooms": 5,
+          "nights": 1,
+          "totalPerRoom": "328.00"
+        },
+        {
+          "roomType": {
+            "id": "2",
+            "name": "庭院双床房（演示）",
+            "description": "2张1.2米单人床，独立卫浴、休息区，适合结伴出游。",
+            "capacity": 2,
+            "basePrice": "368.00",
+            "active": true
+          },
+          "availableRooms": 5,
+          "nights": 1,
+          "totalPerRoom": "368.00"
+        },
+        {
+          "roomType": {
+            "id": "3",
+            "name": "亲子家庭房（演示）",
+            "description": "1张大床和2张单人床，家庭活动区，最多入住4人。",
+            "capacity": 4,
+            "basePrice": "568.00",
+            "active": true
+          },
+          "availableRooms": 5,
+          "nights": 1,
+          "totalPerRoom": "568.00"
+        },
+        {
+          "roomType": {
+            "id": "4",
+            "name": "湖景套房（演示）",
+            "description": "独立卧室与客厅，湖景阳台，适合双人休闲住宿。",
+            "capacity": 2,
+            "basePrice": "888.00",
+            "active": true
+          },
+          "availableRooms": 4,
+          "nights": 1,
+          "totalPerRoom": "888.00"
+        }
+      ],
+      "traceId": "52ae9985-5db8-452a-8090-17d3917acbdd"
+    }
+  },
+  "maintenance": {
+    "status": 200,
+    "query": {
+      "checkIn": "2026-11-26",
+      "checkOut": "2026-11-27",
+      "guestsPerRoom": 2,
+      "rooms": 1
+    },
+    "response": {
+      "data": [
+        {
+          "roomType": {
+            "id": "1",
+            "name": "园景大床房（演示）",
+            "description": "1张1.8米大床，独立卫浴、书桌，适合双人度假。",
+            "capacity": 2,
+            "basePrice": "328.00",
+            "active": true
+          },
+          "availableRooms": 5,
+          "nights": 1,
+          "totalPerRoom": "328.00"
+        },
+        {
+          "roomType": {
+            "id": "2",
+            "name": "庭院双床房（演示）",
+            "description": "2张1.2米单人床，独立卫浴、休息区，适合结伴出游。",
+            "capacity": 2,
+            "basePrice": "368.00",
+            "active": true
+          },
+          "availableRooms": 4,
+          "nights": 1,
+          "totalPerRoom": "368.00"
+        },
+        {
+          "roomType": {
+            "id": "3",
+            "name": "亲子家庭房（演示）",
+            "description": "1张大床和2张单人床，家庭活动区，最多入住4人。",
+            "capacity": 4,
+            "basePrice": "568.00",
+            "active": true
+          },
+          "availableRooms": 5,
+          "nights": 1,
+          "totalPerRoom": "568.00"
+        },
+        {
+          "roomType": {
+            "id": "4",
+            "name": "湖景套房（演示）",
+            "description": "独立卧室与客厅，湖景阳台，适合双人休闲住宿。",
+            "capacity": 2,
+            "basePrice": "888.00",
+            "active": true
+          },
+          "availableRooms": 4,
+          "nights": 1,
+          "totalPerRoom": "888.00"
+        }
+      ],
+      "traceId": "2393249d-3dba-4eec-bdeb-1a17778b85d1"
+    }
+  }
+}

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.booking.api</a> &gt; <span class="el_source">BookingController.java</span></div><h1>BookingController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.booking.api;
+
+import com.holidaybooking.backend.booking.application.BookingService;
+import com.holidaybooking.backend.booking.domain.*;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import com.holidaybooking.backend.shared.application.PageResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 预订 API，只接收入住条件、报价 ID 和联系人信息，不接收客户端计算的总价。 */
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+@RequiredArgsConstructor
+public class BookingController {
+    private final BookingService bookings;
+
+<span class="nc" id="L22">    public record Selection(</span>
+            @Positive long roomTypeId,
+            @Min(1) @Max(10) int rooms,
+            @Min(1) @Max(20) int guestsPerRoom) {}
+
+<span class="nc" id="L27">    public record QuoteRequest(</span>
+            @NotNull LocalDate checkIn,
+            @NotNull LocalDate checkOut,
+            @NotEmpty @Size(max = 10) List&lt;@Valid Selection&gt; rooms) {}
+
+<span class="nc" id="L32">    public record CreateRequest(</span>
+            @Positive long quoteId,
+            @NotBlank @Size(max = 80) String contactName,
+            @NotBlank @Email @Size(max = 254) String contactEmail,
+            @NotBlank @Pattern(regexp = &quot;[+0-9 ()-]{5,30}&quot;) String contactPhone) {}
+
+    @PostMapping(&quot;/quotes&quot;)
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public ApiResponse&lt;BookingService.QuoteView&gt; quote(
+            Authentication auth, @Valid @RequestBody QuoteRequest request) {
+<span class="nc" id="L42">        return ApiResponse.of(</span>
+<span class="nc" id="L43">                bookings.quote(</span>
+<span class="nc" id="L44">                        Long.parseLong(auth.getName()),</span>
+<span class="nc" id="L45">                        new Stay(request.checkIn(), request.checkOut()),</span>
+<span class="nc" id="L46">                        request.rooms().stream()</span>
+<span class="nc" id="L47">                                .map(</span>
+                                        r -&gt;
+<span class="nc" id="L49">                                                new BookingService.Selection(</span>
+<span class="nc" id="L50">                                                        r.roomTypeId(),</span>
+<span class="nc" id="L51">                                                        r.rooms(),</span>
+<span class="nc" id="L52">                                                        r.guestsPerRoom()))</span>
+<span class="nc" id="L53">                                .toList()));</span>
+    }
+
+    @PostMapping(&quot;/bookings&quot;)
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public ApiResponse&lt;BookingService.BookingView&gt; create(
+            Authentication auth,
+            @RequestHeader(&quot;Idempotency-Key&quot;) String key,
+            @Valid @RequestBody CreateRequest request) {
+<span class="nc" id="L62">        return ApiResponse.of(</span>
+<span class="nc" id="L63">                bookings.create(</span>
+<span class="nc" id="L64">                        Long.parseLong(auth.getName()),</span>
+<span class="nc" id="L65">                        request.quoteId(),</span>
+<span class="nc" id="L66">                        request.contactName(),</span>
+<span class="nc" id="L67">                        request.contactEmail(),</span>
+<span class="nc" id="L68">                        request.contactPhone(),</span>
+                        key));
+    }
+
+    @GetMapping(&quot;/bookings/{id}&quot;)
+    public ApiResponse&lt;BookingService.BookingView&gt; get(Authentication auth, @PathVariable long id) {
+<span class="nc" id="L74">        return ApiResponse.of(bookings.get(Long.parseLong(auth.getName()), id, false));</span>
+    }
+
+    @GetMapping(&quot;/bookings&quot;)
+    public ApiResponse&lt;PageResult&lt;BookingService.BookingSummary&gt;&gt; list(
+            Authentication auth,
+            @RequestParam(required = false) Booking.Status status,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L85">        return ApiResponse.of(</span>
+<span class="nc" id="L86">                bookings.list(Long.parseLong(auth.getName()), status, from, to, page, size));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

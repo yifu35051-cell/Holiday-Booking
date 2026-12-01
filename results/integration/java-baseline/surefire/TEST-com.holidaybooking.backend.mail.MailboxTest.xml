@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.mail.MailboxTest" time="59.66" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="bookingNotificationsAppearInTheSameInbox" classname="com.holidaybooking.backend.mail.MailboxTest" time="11.458">
+    </testcase>
+  <testcase name="rolesExchangeMailOnlyAfterAcceptance" classname="com.holidaybooking.backend.mail.MailboxTest" time="3.93">
+    </testcase>
+  <testcase name="httpProtectsRolesCsrfAndAcceptedResponse" classname="com.holidaybooking.backend.mail.MailboxTest" time="6.014">
+    </testcase>
+  <testcase name="uncertainDeliveryRequiresExplicitRetry" classname="com.holidaybooking.backend.mail.MailboxTest" time="4.834">
+    </testcase>
+  <testcase name="idempotencyValidationAndRateLimitPreventBadMessages" classname="com.holidaybooking.backend.mail.MailboxTest" time="6.402">
+    </testcase>
+  <testcase name="readTrashAndAdminInspectionAreIndependent" classname="com.holidaybooking.backend.mail.MailboxTest" time="5.237">
+    </testcase>
+</testsuite>

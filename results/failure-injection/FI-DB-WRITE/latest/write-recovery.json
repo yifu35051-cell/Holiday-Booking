@@ -1,0 +1,14 @@
+{
+    "beforeOutage":  "0",
+    "beforeReplay":  "0",
+    "firstBooking":  "5",
+    "replayBooking":  "5",
+    "firstPayment":  "6",
+    "replayPayment":  "6",
+    "changedBodyHttp":  409,
+    "counts":  {
+                   "bookings":  1,
+                   "heldNights":  1,
+                   "paymentOrders":  1
+               }
+}

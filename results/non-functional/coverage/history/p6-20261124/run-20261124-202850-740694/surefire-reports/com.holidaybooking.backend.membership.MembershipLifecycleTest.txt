@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.holidaybooking.backend.membership.MembershipLifecycleTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.162 s -- in com.holidaybooking.backend.membership.MembershipLifecycleTest

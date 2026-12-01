@@ -1,0 +1,58 @@
+[
+    {
+        "url":  "/api/v1/payment-callbacks/wiremock",
+        "trade":  "HBcd9f14f3c43041f3b2244c8ca0e62804",
+        "loggedDate":  "2026-11-25T09:25:46.196Z",
+        "mappingId":  "630e14fc-19ab-4984-8085-8e24b8b5d93d",
+        "httpStatus":  204,
+        "timing":  {
+                       "addedDelay":  0,
+                       "processTime":  50,
+                       "responseSendTime":  0,
+                       "serveTime":  50,
+                       "totalTime":  50
+                   }
+    },
+    {
+        "url":  "/api/v1/payment-callbacks/wiremock",
+        "trade":  "HBcd9f14f3c43041f3b2244c8ca0e62804",
+        "loggedDate":  "2026-11-25T09:25:14.777Z",
+        "mappingId":  "630e14fc-19ab-4984-8085-8e24b8b5d93d",
+        "httpStatus":  204,
+        "timing":  {
+                       "addedDelay":  0,
+                       "processTime":  69,
+                       "responseSendTime":  0,
+                       "serveTime":  69,
+                       "totalTime":  69
+                   }
+    },
+    {
+        "url":  "/channel/query",
+        "trade":  "HBcd9f14f3c43041f3b2244c8ca0e62804",
+        "loggedDate":  "2026-11-25T09:25:14.806Z",
+        "mappingId":  "283a7bf0-30ea-4bb4-9312-5bbcea0c5b24",
+        "httpStatus":  200,
+        "timing":  {
+                       "addedDelay":  0,
+                       "processTime":  0,
+                       "responseSendTime":  0,
+                       "serveTime":  0,
+                       "totalTime":  0
+                   }
+    },
+    {
+        "url":  "/channel/create",
+        "trade":  "HBcd9f14f3c43041f3b2244c8ca0e62804",
+        "loggedDate":  "2026-11-25T09:25:07.664Z",
+        "mappingId":  "8fd2ff67-0c6e-418e-a826-49042de920a6",
+        "httpStatus":  200,
+        "timing":  {
+                       "addedDelay":  0,
+                       "processTime":  0,
+                       "responseSendTime":  0,
+                       "serveTime":  0,
+                       "totalTime":  0
+                   }
+    }
+]

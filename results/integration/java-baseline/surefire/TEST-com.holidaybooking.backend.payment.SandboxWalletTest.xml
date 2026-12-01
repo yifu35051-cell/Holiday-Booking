@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.payment.SandboxWalletTest" time="78.486" tests="10" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="changePinInvalidatesOldSecret" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="10.717">
+    </testcase>
+  <testcase name="wrongPinCounterCommitsAndUnlocksAfterTimeout" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="12.416">
+    </testcase>
+  <testcase name="creditsAreIdempotentAndBoundToAmount" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="8.379">
+    </testcase>
+  <testcase name="setupVerifiesLoginAndNeverStoresPlainPin" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="6.433">
+    </testcase>
+  <testcase name="cancelledAttemptCanBeReplacedButNeverCharged" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="7.329">
+    </testcase>
+  <testcase name="historicalMockRefundDoesNotMintWalletFunds" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="6.799">
+    </testcase>
+  <testcase name="concurrentAuthorizationDebitsOnlyOnce" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="4.818">
+    </testcase>
+  <testcase name="insufficientFundsOwnershipAndExpiryCannotPay" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="9.319">
+    </testcase>
+  <testcase name="bookingRefundCreditsOriginalWalletOnlyOnce" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="5.793">
+    </testcase>
+  <testcase name="membershipRequiresWalletPaymentAndActivatesOnce" classname="com.holidaybooking.backend.payment.SandboxWalletTest" time="4.458">
+    </testcase>
+</testsuite>

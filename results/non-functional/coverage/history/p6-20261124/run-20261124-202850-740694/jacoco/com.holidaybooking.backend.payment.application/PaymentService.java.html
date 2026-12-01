@@ -1,0 +1,509 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.application</a> &gt; <span class="el_source">PaymentService.java</span></div><h1>PaymentService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.application;
+
+import com.holidaybooking.backend.booking.application.BookingChangeService;
+import com.holidaybooking.backend.booking.application.BookingService;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.payment.domain.*;
+import com.holidaybooking.backend.shared.application.*;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.*;
+import java.util.*;
+
+/** 支付流程编排器。数据库事务内准备与落账，事务外调用渠道，避免网络调用长期占用数据库锁。 */
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L25">@Slf4j</span>
+public class PaymentService {
+    private final RecoveryRepository recovery;
+    private final PaymentRepository payments;
+    private final IdentityRepository users;
+    private final BookingService bookings;
+    private final BookingChangeService changes;
+    private final MembershipService memberships;
+    private final PaymentGateway gateway;
+    private final SandboxWalletService wallet;
+    private final OperationStore operations;
+    private final TransactionTemplate tx;
+    private final BookingProperties settings;
+    private final Clock clock;
+
+<span class="fc" id="L40">    public record AttemptView(</span>
+            String id,
+            String outTradeNo,
+            String method,
+            String provider,
+            String status,
+            String checkoutUrl,
+            Instant paidAt) {}
+
+<span class="fc" id="L49">    public record OrderView(</span>
+            String id,
+            String status,
+            String amount,
+            String currency,
+            Instant expiresAt,
+            String provider,
+            List&lt;AttemptView&gt; attempts) {}
+
+<span class="fc" id="L58">    private record Work(</span>
+            long user,
+            long order,
+            long attempt,
+            String provider,
+            PaymentAttempt.Status status,
+            PaymentGateway.Command command) {}
+
+    private Work work(PaymentOrder order, PaymentAttempt attempt) {
+<span class="fc" id="L67">        return new Work(</span>
+<span class="fc" id="L68">                order.getUserId(),</span>
+<span class="fc" id="L69">                order.getId(),</span>
+<span class="fc" id="L70">                attempt.getId(),</span>
+<span class="fc" id="L71">                attempt.getProvider(),</span>
+<span class="fc" id="L72">                attempt.getStatus(),</span>
+                new PaymentGateway.Command(
+<span class="fc" id="L74">                        attempt.getOutTradeNo(),</span>
+<span class="fc" id="L75">                        attempt.getMethod(),</span>
+<span class="fc" id="L76">                        order.getAmount(),</span>
+<span class="fc" id="L77">                        order.getExpiresAt(),</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                        order.getBookingId() != null</span>
+<span class="fc" id="L79">                                ? &quot;Holiday Booking reservation&quot;</span>
+<span class="fc" id="L80">                                : &quot;Holiday Booking membership&quot;));</span>
+    }
+
+    public OrderView get(long user, long id) {
+<span class="fc" id="L84">        return tx.execute(</span>
+                transactionStatus -&gt; {
+<span class="fc" id="L86">                    var order = payments.order(id);</span>
+<span class="fc" id="L87">                    owner(order, user);</span>
+<span class="fc" id="L88">                    return view(order);</span>
+                });
+    }
+
+    private OrderView view(PaymentOrder order) {
+<span class="fc" id="L93">        return new OrderView(</span>
+<span class="fc" id="L94">                order.getId().toString(),</span>
+<span class="fc" id="L95">                order.getStatus().name(),</span>
+<span class="fc" id="L96">                order.getAmount().toPlainString(),</span>
+<span class="fc" id="L97">                order.getCurrency(),</span>
+<span class="fc" id="L98">                order.getExpiresAt(),</span>
+<span class="fc" id="L99">                gateway.provider(),</span>
+<span class="fc" id="L100">                payments.attempts(order.getId()).stream()</span>
+<span class="fc" id="L101">                        .map(</span>
+                                attempt -&gt;
+<span class="fc" id="L103">                                        new AttemptView(</span>
+<span class="fc" id="L104">                                                attempt.getId().toString(),</span>
+<span class="fc" id="L105">                                                attempt.getOutTradeNo(),</span>
+<span class="fc" id="L106">                                                attempt.getMethod(),</span>
+<span class="fc" id="L107">                                                attempt.getProvider(),</span>
+<span class="fc" id="L108">                                                attempt.getStatus().name(),</span>
+<span class="fc" id="L109">                                                attempt.getCheckoutUrl(),</span>
+<span class="fc" id="L110">                                                attempt.getPaidAt()))</span>
+<span class="fc" id="L111">                        .toList());</span>
+    }
+
+    /** 三个阶段：事务内保存支付尝试 → 事务外请求渠道 → 新事务内校验并应用结果。 重试复用同一个商户订单号，不能因网络超时创建另一笔待支付交易。 */
+    public OrderView start(long user, long id, String amount, String method, String key) {
+<span class="fc" id="L116">        String hash = RequestFingerprint.hash(key, id + &quot;\n&quot; + amount + &quot;\n&quot; + method);</span>
+<span class="fc" id="L117">        Work work =</span>
+<span class="fc" id="L118">                tx.execute(</span>
+                        transactionStatus -&gt; {
+<span class="fc" id="L120">                            users.lock(user);</span>
+<span class="fc" id="L121">                            var order = payments.order(id);</span>
+<span class="fc" id="L122">                            owner(order, user);</span>
+<span class="fc" id="L123">                            PaymentValidator.validate(order.getAmount(), amount, method);</span>
+<span class="fc" id="L124">                            Long prior = operations.replay(user, &quot;START_PAYMENT&quot;, key, hash);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                            if (prior != null) {</span>
+<span class="fc" id="L126">                                var attempt = payments.attempt(prior);</span>
+<span class="fc" id="L127">                                return work(order, attempt);</span>
+                            }
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">                            if (order.getStatus() != PaymentOrder.Status.PENDING</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                                    || !order.getExpiresAt().isAfter(clock.instant())) {</span>
+<span class="nc" id="L131">                                throw DomainException.conflict(&quot;ORDER_NOT_PAYABLE&quot;, &quot;订单已完成或已到期&quot;);</span>
+                            }
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                            if (gateway.provider().equals(&quot;DISABLED&quot;)</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                                    || (gateway.provider().equals(&quot;ALIPAY_SANDBOX&quot;)</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">                                            &amp;&amp; !&quot;Alipay&quot;.equals(method))) {</span>
+<span class="nc" id="L136">                                throw DomainException.unavailable(</span>
+                                        &quot;所选支付渠道未配置；本地 mock 支持 Alipay 和 Wechat&quot;);
+                            }
+<span class="fc" id="L139">                            if (payments.attempts(id).stream()</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">                                    .anyMatch(PaymentAttempt::unresolved)) {</span>
+<span class="fc" id="L141">                                throw DomainException.conflict(</span>
+                                        &quot;PAYMENT_IN_PROGRESS&quot;, &quot;已有待确认支付，请先查询其结果&quot;);
+                            }
+<span class="fc" id="L144">                            var attempt =</span>
+<span class="fc" id="L145">                                    payments.save(</span>
+<span class="fc" id="L146">                                            new PaymentAttempt(id, method, gateway.provider()));</span>
+<span class="fc" id="L147">                            operations.remember(</span>
+                                    user,
+                                    &quot;START_PAYMENT&quot;,
+                                    key,
+                                    hash,
+<span class="fc" id="L152">                                    attempt.getId(),</span>
+<span class="fc" id="L153">                                    clock.instant());</span>
+<span class="fc" id="L154">                            return work(order, attempt);</span>
+                        });
+<span class="fc" id="L156">        Objects.requireNonNull(work);</span>
+<span class="fc" id="L157">        requireProvider(work);</span>
+        PaymentGateway.Result result;
+        try {
+            result =
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                    work.status() == PaymentAttempt.Status.CREATED</span>
+<span class="fc" id="L162">                            ? gateway.create(work.command())</span>
+<span class="fc" id="L163">                            : gateway.query(work.command());</span>
+<span class="nc" id="L164">        } catch (PaymentChannelException failure) {</span>
+<span class="nc" id="L165">            log.warn(</span>
+                    &quot;Payment channel deferred attempt={} reason={}&quot;,
+<span class="nc" id="L167">                    work.attempt(),</span>
+<span class="nc" id="L168">                    failure.reason());</span>
+            result =
+<span class="nc bnc" id="L170" title="All 2 branches missed.">                    failure.reason() == PaymentChannelException.Reason.REJECTED</span>
+<span class="nc" id="L171">                            ? new PaymentGateway.Result(</span>
+<span class="nc" id="L172">                                    work.command().outTradeNo(),</span>
+                                    PaymentGateway.State.CLOSED,
+                                    null,
+                                    null,
+                                    null,
+                                    null)
+<span class="nc" id="L178">                            : unknown(work);</span>
+<span class="nc" id="L179">        } catch (RuntimeException ex) {</span>
+<span class="nc" id="L180">            log.warn(&quot;Payment provider request failed attempt={}&quot;, work.attempt());</span>
+<span class="nc" id="L181">            result = unknown(work);</span>
+<span class="pc" id="L182">        }</span>
+<span class="fc" id="L183">        apply(work, result);</span>
+<span class="fc" id="L184">        return get(user, id);</span>
+    }
+
+    public OrderView refresh(long user, long id) {
+<span class="fc" id="L188">        get(user, id);</span>
+<span class="fc" id="L189">        reconcile(id);</span>
+<span class="fc" id="L190">        return get(user, id);</span>
+    }
+
+    /** 取消前关闭所有在途尝试；已付款按正常路径落账，未知结果留给取消事务拒绝释放库存。 */
+    public void prepareCancellation(long user, long bookingId) {
+<span class="nc" id="L195">        var pending =</span>
+<span class="nc" id="L196">                tx.execute(</span>
+                        status -&gt; {
+<span class="nc" id="L198">                            users.lock(user);</span>
+<span class="nc" id="L199">                            var order = payments.forBooking(bookingId);</span>
+<span class="nc" id="L200">                            owner(order, user);</span>
+<span class="nc" id="L201">                            return payments.attempts(order.getId()).stream()</span>
+<span class="nc" id="L202">                                    .filter(PaymentAttempt::unresolved)</span>
+<span class="nc" id="L203">                                    .map(attempt -&gt; work(order, attempt))</span>
+<span class="nc" id="L204">                                    .toList();</span>
+                        });
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        for (var item : Objects.requireNonNull(pending)) {</span>
+<span class="nc" id="L207">            requireProvider(item);</span>
+            PaymentGateway.Result result;
+            try {
+<span class="nc" id="L210">                result = gateway.close(item.command());</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">                if (result.state() == PaymentGateway.State.UNKNOWN)</span>
+<span class="nc" id="L212">                    result = gateway.query(item.command());</span>
+<span class="nc" id="L213">            } catch (RuntimeException failure) {</span>
+<span class="nc" id="L214">                result = unknown(item);</span>
+<span class="nc" id="L215">            }</span>
+<span class="nc" id="L216">            apply(item, result);</span>
+<span class="nc" id="L217">        }</span>
+<span class="nc" id="L218">    }</span>
+
+    public OrderView simulate(long user, long attemptId) {
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">        if (!gateway.provider().equals(&quot;MOCK&quot;)) {</span>
+<span class="nc" id="L222">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L224">        Work work =</span>
+<span class="fc" id="L225">                tx.execute(</span>
+                        transactionStatus -&gt; {
+<span class="fc" id="L227">                            var attempt = payments.attempt(attemptId);</span>
+<span class="fc" id="L228">                            var order = payments.order(attempt.getPaymentOrderId());</span>
+<span class="fc" id="L229">                            owner(order, user);</span>
+<span class="fc" id="L230">                            return work(order, attempt);</span>
+                        });
+<span class="fc" id="L232">        gateway.simulate(Objects.requireNonNull(work).command());</span>
+<span class="fc" id="L233">        apply(work, gateway.query(work.command()));</span>
+<span class="fc" id="L234">        return get(user, work.order());</span>
+    }
+
+    /** 浏览器沙箱支付必须通过独立密码与余额授权，不能直接调用内部数据装载入口。 */
+    public OrderView authorizeSandbox(long user, long attemptId, String pin) {
+<span class="fc" id="L239">        Work work = ownedAttempt(user, attemptId);</span>
+<span class="fc" id="L240">        requireProvider(work);</span>
+<span class="fc" id="L241">        gateway.beforeAuthorize(work.command());</span>
+<span class="fc" id="L242">        wallet.pay(user, pin, work.command());</span>
+        // Channel debit has committed. If business confirmation fails, refresh/jobs can recover it
+        // without a second debit, as with a real provider whose response was lost.
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">        if (!gateway.asynchronousConfirmation()) apply(work, gateway.query(work.command()));</span>
+<span class="fc" id="L246">        return get(user, work.order());</span>
+    }
+
+    /** 取消当前付款尝试，不取消预订；可在应付单到期前重新选择付款方式。 */
+    public OrderView cancelAttempt(long user, long attemptId) {
+<span class="fc" id="L251">        Work work = ownedAttempt(user, attemptId);</span>
+<span class="fc" id="L252">        requireProvider(work);</span>
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">        if (!Set.of(&quot;MOCK&quot;, &quot;WIREMOCK&quot;).contains(gateway.provider()))</span>
+<span class="nc" id="L254">            throw DomainException.missing();</span>
+<span class="fc" id="L255">        apply(work, gateway.close(work.command()));</span>
+<span class="fc" id="L256">        return get(user, work.order());</span>
+    }
+
+    private Work ownedAttempt(long user, long attemptId) {
+<span class="fc" id="L260">        return Objects.requireNonNull(</span>
+<span class="fc" id="L261">                tx.execute(</span>
+                        status -&gt; {
+<span class="fc" id="L263">                            var attempt = payments.attempt(attemptId);</span>
+<span class="fc" id="L264">                            var order = payments.order(attempt.getPaymentOrderId());</span>
+<span class="fc" id="L265">                            owner(order, user);</span>
+<span class="fc" id="L266">                            return work(order, attempt);</span>
+                        }));
+    }
+
+    /** 此入口只接受适配器验签后的结果；浏览器返回页不能用于确认支付。 */
+    public void sandboxCallback(String outTradeNo) {
+<span class="nc bnc" id="L272" title="All 2 branches missed.">        if (!gateway.provider().equals(&quot;WIREMOCK&quot;)) throw DomainException.missing();</span>
+<span class="nc" id="L273">        Work event =</span>
+<span class="nc" id="L274">                tx.execute(</span>
+                        status -&gt; {
+<span class="nc" id="L276">                            var attempt = payments.byOutTradeNo(outTradeNo);</span>
+<span class="nc bnc" id="L277" title="All 2 branches missed.">                            if (attempt.getStatus() == PaymentAttempt.Status.SUCCEEDED</span>
+<span class="nc bnc" id="L278" title="All 2 branches missed.">                                    || attempt.getStatus() == PaymentAttempt.Status.EXCEPTION) {</span>
+<span class="nc" id="L279">                                return null;</span>
+                            }
+<span class="nc" id="L281">                            return work(payments.order(attempt.getPaymentOrderId()), attempt);</span>
+                        });
+<span class="nc bnc" id="L283" title="All 2 branches missed.">        if (event == null) return; // The signed event was already applied or recorded for review.</span>
+<span class="nc" id="L284">        requireProvider(event);</span>
+<span class="nc" id="L285">        apply(event, gateway.query(event.command()));</span>
+<span class="nc" id="L286">    }</span>
+
+    public void callback(Map&lt;String, String&gt; parameters) {
+<span class="pc bpc" id="L289" title="1 of 2 branches missed.">        if (!gateway.provider().equals(&quot;ALIPAY_SANDBOX&quot;)) {</span>
+<span class="nc" id="L290">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L292">        var result = gateway.verifyCallback(parameters);</span>
+<span class="fc" id="L293">        Work work =</span>
+<span class="fc" id="L294">                tx.execute(</span>
+                        transactionStatus -&gt; {
+<span class="fc" id="L296">                            var attempt = payments.byOutTradeNo(result.outTradeNo());</span>
+<span class="fc" id="L297">                            return work(payments.order(attempt.getPaymentOrderId()), attempt);</span>
+                        });
+<span class="fc" id="L299">        requireProvider(Objects.requireNonNull(work));</span>
+<span class="fc" id="L300">        apply(work, result);</span>
+<span class="fc" id="L301">    }</span>
+
+    /** 回调、主动查询与本地模拟都经过这里，保证相同事件只推进一次业务状态。 */
+    private void apply(Work work, PaymentGateway.Result result) {
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">        if (!work.command().outTradeNo().equals(result.outTradeNo())) {</span>
+<span class="nc" id="L306">            throw DomainException.invalid(&quot;TRADE_NUMBER&quot;, &quot;渠道订单号不匹配&quot;);</span>
+        }
+<span class="fc" id="L308">        tx.executeWithoutResult(</span>
+                transactionStatus -&gt; {
+<span class="fc" id="L310">                    users.lock(work.user());</span>
+<span class="fc" id="L311">                    var order = payments.order(work.order());</span>
+<span class="fc" id="L312">                    var attempt = payments.attempt(work.attempt());</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">                    if (result.state() == PaymentGateway.State.PAID) {</span>
+                        // Repeated callbacks cannot activate a membership or confirm inventory
+                        // twice.
+<span class="fc bfc" id="L316" title="All 2 branches covered.">                        if (attempt.getStatus() == PaymentAttempt.Status.SUCCEEDED</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">                                || attempt.getStatus() == PaymentAttempt.Status.EXCEPTION) {</span>
+<span class="fc" id="L318">                            return;</span>
+                        }
+<span class="fc" id="L320">                        String problem = paidResultProblem(order, result);</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">                        attempt.paid(result.tradeNo(), result.paidAt(), problem != null);</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">                        if (problem != null) {</span>
+<span class="fc" id="L323">                            payments.exception(</span>
+<span class="fc" id="L324">                                    order.getId(),</span>
+<span class="fc" id="L325">                                    attempt.getId(),</span>
+                                    problem,
+                                    result,
+<span class="fc" id="L328">                                    clock.instant());</span>
+<span class="fc" id="L329">                            return;</span>
+                        }
+<span class="fc" id="L331">                        order.succeed(attempt.getId());</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">                        if (order.getBookingChangeId() != null) {</span>
+<span class="fc" id="L333">                            changes.confirm(order.getBookingChangeId());</span>
+<span class="fc bfc" id="L334" title="All 2 branches covered.">                        } else if (order.getBookingId() != null) {</span>
+<span class="fc" id="L335">                            bookings.confirm(order.getBookingId(), result.paidAt());</span>
+                        } else {
+<span class="fc" id="L337">                            memberships.activate(order.getMembershipPurchaseId());</span>
+                        }
+<span class="fc" id="L339">                        operations.audit(</span>
+<span class="fc" id="L340">                                order.getUserId(),</span>
+                                &quot;PAYMENT_CONFIRMED&quot;,
+                                &quot;PAYMENT_ORDER&quot;,
+<span class="fc" id="L343">                                order.getId(),</span>
+<span class="fc" id="L344">                                attempt.getOutTradeNo(),</span>
+<span class="fc" id="L345">                                clock.instant());</span>
+<span class="pc bpc" id="L346" title="1 of 2 branches missed.">                    } else if (attempt.unresolved()) {</span>
+<span class="pc bpc" id="L347" title="1 of 4 branches missed.">                        switch (result.state()) {</span>
+<span class="fc" id="L348">                            case CLOSED -&gt; attempt.close();</span>
+<span class="fc" id="L349">                            case PENDING -&gt; attempt.pending(result.checkoutUrl());</span>
+<span class="fc" id="L350">                            case UNKNOWN -&gt; attempt.unknown();</span>
+                            default -&gt; {}
+                        }
+                    }
+<span class="fc" id="L354">                });</span>
+<span class="fc" id="L355">    }</span>
+
+    /** 实际收到资金并不等于可以履约；异常资金保留证据，交由后台复核。 */
+    private String paidResultProblem(PaymentOrder order, PaymentGateway.Result result) {
+<span class="fc" id="L359">        String problem = null;</span>
+<span class="pc bpc" id="L360" title="1 of 4 branches missed.">        if (result.amount() == null || result.amount().compareTo(order.getAmount()) != 0) {</span>
+<span class="fc" id="L361">            problem = &quot;AMOUNT_MISMATCH&quot;;</span>
+<span class="pc bpc" id="L362" title="2 of 4 branches missed.">        } else if (result.tradeNo() == null || result.paidAt() == null) {</span>
+<span class="nc" id="L363">            problem = &quot;INCOMPLETE_PAID_RESULT&quot;;</span>
+<span class="fc bfc" id="L364" title="All 2 branches covered.">        } else if (!result.paidAt().isBefore(order.getExpiresAt())) {</span>
+<span class="fc" id="L365">            problem = &quot;LATE_PAYMENT&quot;;</span>
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">        } else if (result.paidAt().isAfter(clock.instant().plusSeconds(60))) {</span>
+<span class="nc" id="L367">            problem = &quot;INVALID_PAYMENT_TIME&quot;;</span>
+<span class="pc bpc" id="L368" title="1 of 2 branches missed.">        } else if (order.getStatus() != PaymentOrder.Status.PENDING) {</span>
+<span class="nc" id="L369">            problem = &quot;ORDER_ALREADY_FINAL&quot;;</span>
+        }
+<span class="fc" id="L371">        return problem;</span>
+    }
+
+    /** 主动查询与到期关闭共用同一落账入口。 查询/关闭仍未知时保留占房，只有确认终态或从未发起交易时才允许释放。 */
+    public boolean reconcile(long id) {
+<span class="fc" id="L376">        List&lt;Work&gt; work =</span>
+<span class="fc" id="L377">                tx.execute(</span>
+                        transactionStatus -&gt; {
+<span class="fc" id="L379">                            var order = payments.order(id);</span>
+<span class="fc" id="L380">                            return payments.attempts(id).stream()</span>
+<span class="fc" id="L381">                                    .filter(PaymentAttempt::unresolved)</span>
+<span class="fc" id="L382">                                    .map(attempt -&gt; work(order, attempt))</span>
+<span class="fc" id="L383">                                    .toList();</span>
+                        });
+<span class="fc" id="L385">        boolean healthy = true;</span>
+<span class="fc bfc" id="L386" title="All 2 branches covered.">        for (Work item : Objects.requireNonNull(work)) {</span>
+<span class="pc bpc" id="L387" title="1 of 2 branches missed.">            if (!compatible(item.provider())) {</span>
+<span class="nc" id="L388">                healthy = false;</span>
+<span class="nc" id="L389">                continue;</span>
+            }
+            try {
+<span class="fc" id="L392">                var result = gateway.query(item.command());</span>
+                // A lost create response can also mean the local channel never created its row.
+                // Reissue the same idempotent merchant command, never another trade/debit.
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">                if (gateway.provider().equals(&quot;WIREMOCK&quot;)</span>
+<span class="nc bnc" id="L396" title="All 2 branches missed.">                        &amp;&amp; result.state() == PaymentGateway.State.UNKNOWN</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">                        &amp;&amp; item.command().expiresAt().isAfter(clock.instant())) {</span>
+<span class="nc" id="L398">                    result = gateway.create(item.command());</span>
+                }
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">                if (!item.command().expiresAt().isAfter(clock.instant())</span>
+<span class="pc bpc" id="L401" title="1 of 2 branches missed.">                        &amp;&amp; result.state() != PaymentGateway.State.PAID</span>
+<span class="fc bfc" id="L402" title="All 2 branches covered.">                        &amp;&amp; result.state() != PaymentGateway.State.CLOSED) {</span>
+<span class="fc" id="L403">                    result = gateway.close(item.command());</span>
+                }
+<span class="fc" id="L405">                apply(item, result);</span>
+<span class="fc bfc" id="L406" title="All 2 branches covered.">                healthy &amp;= result.state() != PaymentGateway.State.UNKNOWN;</span>
+<span class="nc" id="L407">            } catch (RuntimeException ex) {</span>
+<span class="nc" id="L408">                healthy = false;</span>
+<span class="nc" id="L409">                log.warn(&quot;Payment reconciliation deferred attempt={}&quot;, item.attempt());</span>
+<span class="fc" id="L410">            }</span>
+<span class="fc" id="L411">        }</span>
+        // Re-read under the user lock: an attempt may have been created since the initial query.
+<span class="fc" id="L413">        Long owner = tx.execute(transactionStatus -&gt; payments.order(id).getUserId());</span>
+<span class="fc" id="L414">        tx.executeWithoutResult(</span>
+                transactionStatus -&gt; {
+<span class="fc" id="L416">                    users.lock(Objects.requireNonNull(owner));</span>
+<span class="fc" id="L417">                    var order = payments.order(id);</span>
+<span class="fc bfc" id="L418" title="All 2 branches covered.">                    if (order.getStatus() == PaymentOrder.Status.PENDING</span>
+<span class="pc bpc" id="L419" title="1 of 2 branches missed.">                            &amp;&amp; !order.getExpiresAt().isAfter(clock.instant())</span>
+<span class="fc" id="L420">                            &amp;&amp; payments.attempts(id).stream()</span>
+<span class="fc bfc" id="L421" title="All 2 branches covered.">                                    .noneMatch(PaymentAttempt::unresolved)) {</span>
+<span class="fc" id="L422">                        order.expire();</span>
+<span class="fc bfc" id="L423" title="All 2 branches covered.">                        if (order.getBookingChangeId() != null) {</span>
+<span class="fc" id="L424">                            changes.expire(order.getBookingChangeId());</span>
+<span class="pc bpc" id="L425" title="1 of 2 branches missed.">                        } else if (order.getBookingId() != null) {</span>
+<span class="fc" id="L426">                            bookings.expire(order.getBookingId());</span>
+                        } else {
+<span class="nc" id="L428">                            memberships.expire(order.getMembershipPurchaseId());</span>
+                        }
+                    }
+<span class="fc" id="L431">                });</span>
+<span class="fc" id="L432">        return healthy;</span>
+    }
+
+    @Scheduled(fixedDelayString = &quot;${booking.job-delay-ms:60000}&quot;)
+    public void scheduled() {
+<span class="pc bpc" id="L437" title="1 of 2 branches missed.">        if (!settings.isJobsEnabled()) {</span>
+<span class="fc" id="L438">            return;</span>
+        }
+<span class="nc" id="L440">        long cursor = 0;</span>
+        while (true) {
+<span class="nc" id="L442">            long after = cursor;</span>
+<span class="nc" id="L443">            var ids =</span>
+<span class="nc" id="L444">                    Objects.requireNonNull(</span>
+<span class="nc" id="L445">                            tx.execute(transactionStatus -&gt; payments.pendingOrders(after, 100)));</span>
+<span class="nc bnc" id="L446" title="All 2 branches missed.">            for (long id : ids) {</span>
+<span class="nc" id="L447">                String recoveryKey = &quot;PAYMENT:&quot; + id;</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">                if (!recovery.claim(recoveryKey, clock.instant())) continue;</span>
+<span class="nc" id="L449">                boolean healthy = false, terminal = false;</span>
+                try {
+<span class="nc" id="L451">                    healthy = reconcile(id);</span>
+<span class="nc" id="L452">                    var snapshot = tx.execute(status -&gt; payments.order(id));</span>
+<span class="nc bnc" id="L453" title="All 2 branches missed.">                    terminal = snapshot.getStatus() != PaymentOrder.Status.PENDING;</span>
+<span class="nc" id="L454">                } catch (RuntimeException ex) {</span>
+<span class="nc" id="L455">                    log.warn(&quot;Payment recovery deferred order={}&quot;, id);</span>
+                } finally {
+<span class="nc" id="L457">                    recovery.complete(recoveryKey, terminal, healthy, clock.instant());</span>
+                }
+<span class="nc" id="L459">            }</span>
+<span class="nc bnc" id="L460" title="All 2 branches missed.">            if (ids.size() &lt; 100) {</span>
+<span class="nc" id="L461">                break;</span>
+            }
+<span class="nc" id="L463">            cursor = ids.getLast();</span>
+<span class="nc" id="L464">        }</span>
+<span class="nc" id="L465">    }</span>
+
+    public List&lt;Map&lt;String, Object&gt;&gt; exceptions(int page, int size) {
+<span class="fc" id="L468">        return tx.execute(</span>
+<span class="fc" id="L469">                transactionStatus -&gt; payments.exceptions(PageResult.offset(page, size), size));</span>
+    }
+
+    /** 记录人工复核结论；此操作不会调用退款接口，也不会把预订改为已支付。 */
+    public void reviewException(long actor, long id, String note) {
+<span class="fc" id="L474">        tx.executeWithoutResult(</span>
+                transactionStatus -&gt; {
+<span class="fc" id="L476">                    payments.resolveException(id, actor, note, clock.instant());</span>
+<span class="fc" id="L477">                    operations.audit(</span>
+<span class="fc" id="L478">                            actor,</span>
+                            &quot;REVIEW_PAYMENT_EXCEPTION&quot;,
+                            &quot;PAYMENT_EXCEPTION&quot;,
+                            id,
+                            note,
+<span class="fc" id="L483">                            clock.instant());</span>
+<span class="fc" id="L484">                });</span>
+<span class="fc" id="L485">    }</span>
+
+    private static void owner(PaymentOrder order, long user) {
+<span class="fc bfc" id="L488" title="All 2 branches covered.">        if (order.getUserId() != user) {</span>
+<span class="fc" id="L489">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L491">    }</span>
+
+    private boolean compatible(String provider) {
+<span class="pc bpc" id="L494" title="1 of 2 branches missed.">        return provider.equals(gateway.provider())</span>
+<span class="pc bnc" id="L495" title="All 4 branches missed.">                || (provider.equals(&quot;MOCK&quot;) &amp;&amp; gateway.provider().equals(&quot;WIREMOCK&quot;));</span>
+    }
+
+    private void requireProvider(Work work) {
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">        if (!compatible(work.provider())) {</span>
+<span class="nc" id="L500">            throw DomainException.unavailable(&quot;该支付记录所属渠道当前未启用&quot;);</span>
+        }
+<span class="fc" id="L502">    }</span>
+
+    private static PaymentGateway.Result unknown(Work work) {
+<span class="nc" id="L505">        return new PaymentGateway.Result(</span>
+<span class="nc" id="L506">                work.command().outTradeNo(), PaymentGateway.State.UNKNOWN, null, null, null, null);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

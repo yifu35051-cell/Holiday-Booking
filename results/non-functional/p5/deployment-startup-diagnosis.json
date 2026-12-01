@@ -1,0 +1,16 @@
+{
+  "compose_project": "holiday-booking-test-deploy",
+  "observed_backend_tag": "holiday-booking-backend:local-v1",
+  "observed_backend_image": "sha256:17056605e6cea9685f79fc9831672480c74f95c841c195c8dcba85cb51499571",
+  "backend_profile": "sandbox",
+  "compose_payment_mode": "wiremock",
+  "mysql_and_flyway": "MySQL 8.4.13 connected; schema validation and migration check completed",
+  "startup_failure": "Spring could not resolve PaymentGateway while constructing PaymentService",
+  "symptom": "Backend repeatedly re-entered starting health state; Compose frontend remained Created",
+  "comparison": "Current host JAR booted with the same sandbox and wiremock modes, real test MySQL and WireMock; readiness and room catalog both returned HTTP 200",
+  "working_diagnosis": "Backend image build and current Compose payment mode are incompatible; update the backend image only",
+  "live_backend_retest": "PASS",
+  "live_backend_evidence": "deployment-business-smoke.json",
+  "frontend_route_retest": "PASS (11 of 11 deployment HTTP checks after frontend image update)",
+  "frontend_route_evidence": "deployment-http.json"
+}

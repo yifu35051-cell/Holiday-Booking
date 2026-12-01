@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WireMockPaymentGateway.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">WireMockPaymentGateway.java</span></div><h1>WireMockPaymentGateway.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.holidaybooking.backend.payment.domain.PaymentChannelException;
+import com.holidaybooking.backend.payment.domain.PaymentGateway;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.*;
+
+/**
+ * WireMock controls the HTTP channel contract and faults; MySQL owns the simulated money. HTTP is
+ * always executed before entering the local ledger transaction. This is a local
+ * service-virtualization sandbox, not an independent bank or a third-party payment provider.
+ */
+@Component
+@Primary
+@ConditionalOnProperty(name = &quot;booking.payment-mode&quot;, havingValue = &quot;wiremock&quot;)
+public class WireMockPaymentGateway implements PaymentGateway {
+    private static final int MAX_RESPONSE_BYTES = 4096;
+<span class="fc" id="L33">    private static final Duration RESPONSE_TIMEOUT = Duration.ofSeconds(4);</span>
+    private final PersistentSandboxGateway ledger;
+    private final ObjectMapper json;
+    private final URI base;
+    private final com.holidaybooking.backend.shared.application.IntegrationCircuit circuit;
+<span class="fc" id="L38">    private final HttpClient client =</span>
+<span class="fc" id="L39">            HttpClient.newBuilder()</span>
+<span class="fc" id="L40">                    .connectTimeout(Duration.ofSeconds(2))</span>
+<span class="fc" id="L41">                    .followRedirects(HttpClient.Redirect.NEVER)</span>
+<span class="fc" id="L42">                    .build();</span>
+
+    public WireMockPaymentGateway(
+            PersistentSandboxGateway ledger,
+            ObjectMapper json,
+            @Value(&quot;${booking.wiremock.base-url}&quot;) String baseUrl,
+<span class="fc" id="L48">            com.holidaybooking.backend.shared.application.IntegrationCircuit circuit) {</span>
+<span class="fc" id="L49">        this.circuit = circuit;</span>
+<span class="fc" id="L50">        this.ledger = ledger;</span>
+<span class="fc" id="L51">        this.json = json;</span>
+<span class="fc" id="L52">        base = URI.create(baseUrl);</span>
+        // A fixed operator-controlled origin, never a URL supplied by a checkout request.
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (!Set.of(&quot;http&quot;, &quot;https&quot;).contains(base.getScheme())</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">                || base.getHost() == null</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">                || base.getUserInfo() != null</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">                || base.getQuery() != null</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">                || base.getFragment() != null</span>
+<span class="pc bpc" id="L59" title="3 of 4 branches missed.">                || !(base.getPath().isEmpty() || base.getPath().equals(&quot;/&quot;))) {</span>
+<span class="nc" id="L60">            throw new IllegalArgumentException(&quot;WIREMOCK_BASE_URL must be an HTTP origin&quot;);</span>
+        }
+<span class="fc" id="L62">    }</span>
+
+    public String provider() {
+<span class="nc" id="L65">        return &quot;WIREMOCK&quot;;</span>
+    }
+
+    public boolean asynchronousConfirmation() {
+<span class="nc" id="L69">        return true;</span>
+    }
+
+    public Result create(Command command) {
+<span class="fc" id="L73">        exchange(&quot;create&quot;, command.outTradeNo());</span>
+<span class="fc" id="L74">        return ledger.create(command);</span>
+    }
+
+    public Result query(Command command) {
+<span class="nc" id="L78">        exchange(&quot;query&quot;, command.outTradeNo());</span>
+<span class="nc" id="L79">        return ledger.query(command);</span>
+    }
+
+    public Result close(Command command) {
+<span class="nc" id="L83">        exchange(&quot;close&quot;, command.outTradeNo());</span>
+<span class="nc" id="L84">        return ledger.close(command);</span>
+    }
+
+    public RefundState refund(RefundCommand command) {
+<span class="nc" id="L88">        exchange(&quot;refund&quot;, command.outTradeNo());</span>
+<span class="nc" id="L89">        return ledger.refund(command);</span>
+    }
+
+    public void beforeAuthorize(Command command) {
+<span class="nc" id="L93">        exchange(&quot;authorize&quot;, command.outTradeNo());</span>
+<span class="nc" id="L94">    }</span>
+
+<span class="fc" id="L96">    private record Request(String operation, String outTradeNo) {}</span>
+
+    private void exchange(String operation, String trade) {
+<span class="fc" id="L99">        var permit = circuit.tryAcquire(&quot;wiremock&quot;);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (permit == null)</span>
+<span class="nc" id="L101">            throw new PaymentChannelException(</span>
+                    PaymentChannelException.Reason.UNAVAILABLE,
+                    &quot;Payment channel circuit open; retry later&quot;);
+<span class="fc" id="L104">        boolean healthy = false;</span>
+<span class="fc" id="L105">        long started = System.nanoTime();</span>
+        try {
+<span class="fc" id="L107">            var request =</span>
+<span class="fc" id="L108">                    HttpRequest.newBuilder(base.resolve(&quot;/channel/&quot; + operation))</span>
+<span class="fc" id="L109">                            .timeout(RESPONSE_TIMEOUT)</span>
+<span class="fc" id="L110">                            .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L111">                            .POST(</span>
+<span class="fc" id="L112">                                    HttpRequest.BodyPublishers.ofString(</span>
+<span class="fc" id="L113">                                            json.writeValueAsString(new Request(operation, trade))))</span>
+<span class="fc" id="L114">                            .build();</span>
+<span class="fc" id="L115">            var response = readPolicyResponse(request);</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            if (Set.of(401, 403, 404).contains(response.statusCode()))</span>
+<span class="nc" id="L117">                throw new PaymentChannelException(</span>
+                        PaymentChannelException.Reason.CONFIGURATION,
+                        &quot;Payment channel credentials or mappings need operator attention&quot;);
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (response.statusCode() != 200)</span>
+<span class="fc" id="L121">                throw new PaymentChannelException(</span>
+                        PaymentChannelException.Reason.UNAVAILABLE,
+                        &quot;Payment sandbox unavailable; query the existing attempt before retrying&quot;);
+<span class="fc" id="L124">            var data = json.readTree(response.body());</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">            if (data == null</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">                    || !data.isObject()</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">                    || !operation.equals(data.path(&quot;operation&quot;).asText())</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">                    || !trade.equals(data.path(&quot;outTradeNo&quot;).asText()))</span>
+<span class="fc" id="L129">                throw new PaymentChannelException(</span>
+                        PaymentChannelException.Reason.INVALID_RESPONSE,
+                        &quot;Payment sandbox returned an invalid contract&quot;);
+<span class="fc" id="L132">            healthy = Set.of(&quot;ACCEPTED&quot;, &quot;DECLINED&quot;).contains(data.path(&quot;decision&quot;).asText());</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">            if (&quot;DECLINED&quot;.equals(data.path(&quot;decision&quot;).asText()))</span>
+<span class="nc" id="L134">                throw new PaymentChannelException(</span>
+                        PaymentChannelException.Reason.REJECTED,
+                        &quot;Sandbox declined the operation; no new debit was made&quot;);
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">            if (!&quot;ACCEPTED&quot;.equals(data.path(&quot;decision&quot;).asText()))</span>
+<span class="nc" id="L138">                throw new PaymentChannelException(</span>
+                        PaymentChannelException.Reason.UNAVAILABLE,
+                        &quot;Payment sandbox outcome is unknown&quot;);
+<span class="nc" id="L141">        } catch (tools.jackson.core.JacksonException exception) {</span>
+<span class="nc" id="L142">            throw new PaymentChannelException(</span>
+                    PaymentChannelException.Reason.INVALID_RESPONSE,
+                    &quot;Payment channel returned invalid JSON&quot;);
+<span class="nc" id="L145">        } catch (InterruptedException exception) {</span>
+<span class="nc" id="L146">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L147">            throw new PaymentChannelException(</span>
+                    PaymentChannelException.Reason.UNAVAILABLE,
+                    &quot;Payment sandbox request interrupted&quot;);
+<span class="fc" id="L150">        } catch (IOException exception) {</span>
+<span class="fc" id="L151">            throw new PaymentChannelException(</span>
+                    PaymentChannelException.Reason.UNAVAILABLE,
+                    &quot;Payment sandbox connection failed; refresh the existing attempt&quot;);
+        } finally {
+<span class="fc" id="L155">            circuit.complete(permit, healthy);</span>
+<span class="fc" id="L156">            circuit.duration(&quot;wiremock&quot;, System.nanoTime() - started);</span>
+        }
+<span class="fc" id="L158">    }</span>
+
+    private HttpResponse&lt;byte[]&gt; readPolicyResponse(HttpRequest request)
+            throws InterruptedException, IOException {
+<span class="fc" id="L162">        var pending = client.sendAsync(request, response -&gt; new BoundedPolicyBody());</span>
+        try {
+            // Keep the deadline in force while collecting the body, even after headers arrive.
+<span class="fc" id="L165">            return pending.get(RESPONSE_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);</span>
+<span class="fc" id="L166">        } catch (ExecutionException | TimeoutException failure) {</span>
+<span class="fc" id="L167">            pending.cancel(true);</span>
+<span class="fc" id="L168">            throw new IOException(&quot;WireMock policy response could not be read&quot;, failure);</span>
+<span class="nc" id="L169">        } catch (InterruptedException interrupted) {</span>
+<span class="nc" id="L170">            pending.cancel(true);</span>
+<span class="nc" id="L171">            throw interrupted;</span>
+        }
+    }
+
+<span class="fc" id="L175">    private static final class BoundedPolicyBody implements HttpResponse.BodySubscriber&lt;byte[]&gt; {</span>
+<span class="fc" id="L176">        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();</span>
+<span class="fc" id="L177">        private final CompletableFuture&lt;byte[]&gt; result = new CompletableFuture&lt;&gt;();</span>
+        private Flow.Subscription subscription;
+
+        @Override
+        public CompletionStage&lt;byte[]&gt; getBody() {
+<span class="fc" id="L182">            return result;</span>
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+<span class="fc" id="L187">            this.subscription = subscription;</span>
+<span class="fc" id="L188">            subscription.request(1);</span>
+<span class="fc" id="L189">        }</span>
+
+        @Override
+        public void onNext(List&lt;ByteBuffer&gt; chunk) {
+<span class="fc bfc" id="L193" title="All 2 branches covered.">            for (ByteBuffer buffer : chunk) {</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">                if (buffer.remaining() &gt; MAX_RESPONSE_BYTES - bytes.size()) {</span>
+<span class="fc" id="L195">                    result.completeExceptionally(</span>
+                            new IOException(&quot;WireMock policy body exceeded limit&quot;));
+<span class="fc" id="L197">                    subscription.cancel();</span>
+<span class="fc" id="L198">                    return;</span>
+                }
+<span class="fc" id="L200">                byte[] part = new byte[buffer.remaining()];</span>
+<span class="fc" id="L201">                buffer.get(part);</span>
+<span class="fc" id="L202">                bytes.writeBytes(part);</span>
+<span class="fc" id="L203">            }</span>
+<span class="fc" id="L204">            subscription.request(1);</span>
+<span class="fc" id="L205">        }</span>
+
+        @Override
+        public void onError(Throwable failure) {
+<span class="fc" id="L209">            result.completeExceptionally(failure);</span>
+<span class="fc" id="L210">        }</span>
+
+        @Override
+        public void onComplete() {
+<span class="fc" id="L214">            result.complete(bytes.toByteArray());</span>
+<span class="fc" id="L215">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

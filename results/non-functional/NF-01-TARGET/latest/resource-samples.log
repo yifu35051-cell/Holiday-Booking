@@ -1,0 +1,144 @@
+
+[2026-11-25T10:30:15.934995+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"0.20%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"9.72%","MemUsage":"398.1MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"169kB / 131kB","PIDs":"46"}
+{"BlockIO":"178MB / 349MB","CPUPerc":"0.79%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.24%","MemUsage":"498.9MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"133kB / 168kB","PIDs":"48"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"2.87%","MemUsage":"7.348MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"872B / 126B","PIDs":"5"}
+{"BlockIO":"144MB / 32.8kB","CPUPerc":"0.10%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.48%","MemUsage":"95.86MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.12kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:30:33.687992+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"3.69%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.25%","MemUsage":"419.8MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"313kB / 335kB","PIDs":"47"}
+{"BlockIO":"178MB / 456MB","CPUPerc":"1.04%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.63%","MemUsage":"510.8MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"311kB / 286kB","PIDs":"48"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.23%","MemUsage":"8.281MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"58.1kB / 81.7kB","PIDs":"5"}
+{"BlockIO":"144MB / 49.2kB","CPUPerc":"0.12%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.46%","MemUsage":"95.72MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:30:51.483242+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"0.41%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.25%","MemUsage":"420MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"313kB / 335kB","PIDs":"47"}
+{"BlockIO":"178MB / 458MB","CPUPerc":"1.04%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.61%","MemUsage":"510.4MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"311kB / 286kB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.04%","MemUsage":"7.777MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"58.1kB / 81.7kB","PIDs":"5"}
+{"BlockIO":"144MB / 49.2kB","CPUPerc":"0.13%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.49%","MemUsage":"95.95MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:31:08.414669+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"0.28%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.37%","MemUsage":"424.6MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"457kB / 538kB","PIDs":"47"}
+{"BlockIO":"178MB / 462MB","CPUPerc":"1.11%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.61%","MemUsage":"510.4MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"481kB / 395kB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.35%","MemUsage":"8.582MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"115kB / 163kB","PIDs":"5"}
+{"BlockIO":"144MB / 65.5kB","CPUPerc":"4.55%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.64%","MemUsage":"89.38MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:31:26.141967+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"14.67%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.36%","MemUsage":"424.5MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"457kB / 538kB","PIDs":"47"}
+{"BlockIO":"178MB / 466MB","CPUPerc":"5.63%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.62%","MemUsage":"510.6MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"481kB / 395kB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.27%","MemUsage":"8.375MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"115kB / 163kB","PIDs":"5"}
+{"BlockIO":"144MB / 65.5kB","CPUPerc":"0.13%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.58%","MemUsage":"88.96MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:31:43.817744+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"0.42%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.38%","MemUsage":"425.1MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"457kB / 539kB","PIDs":"47"}
+{"BlockIO":"178MB / 466MB","CPUPerc":"1.27%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.62%","MemUsage":"510.6MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"481kB / 395kB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.00%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"2.96%","MemUsage":"7.566MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"115kB / 163kB","PIDs":"5"}
+{"BlockIO":"144MB / 81.9kB","CPUPerc":"0.13%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.65%","MemUsage":"89.47MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:32:01.462101+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"104.42%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.38%","MemUsage":"425.2MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"513kB / 616kB","PIDs":"47"}
+{"BlockIO":"178MB / 467MB","CPUPerc":"3.65%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.62%","MemUsage":"510.7MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"545kB / 438kB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"0.52%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.22%","MemUsage":"8.25MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"137kB / 194kB","PIDs":"5"}
+{"BlockIO":"144MB / 81.9kB","CPUPerc":"0.06%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.63%","MemUsage":"89.34MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:32:18.839845+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"177.92%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"10.89%","MemUsage":"445.9MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"8.09MB / 6.42MB","PIDs":"73"}
+{"BlockIO":"178MB / 502MB","CPUPerc":"100.34%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.80%","MemUsage":"515.9MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"4.5MB / 7.45MB","PIDs":"53"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"7.17%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.57%","MemUsage":"9.145MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"2.28MB / 2.77MB","PIDs":"5"}
+{"BlockIO":"144MB / 98.3kB","CPUPerc":"0.12%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.64%","MemUsage":"89.43MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:32:36.641883+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"42.36%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.04%","MemUsage":"452.4MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"18.2MB / 14.2MB","PIDs":"75"}
+{"BlockIO":"178MB / 533MB","CPUPerc":"40.83%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.77%","MemUsage":"515.1MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"9.79MB / 16.8MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.35%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.29%","MemUsage":"8.434MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"4.99MB / 6.04MB","PIDs":"5"}
+{"BlockIO":"144MB / 98.3kB","CPUPerc":"0.06%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.61%","MemUsage":"89.17MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:32:54.417659+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"33.50%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.01%","MemUsage":"450.8MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"27.5MB / 21.4MB","PIDs":"75"}
+{"BlockIO":"178MB / 558MB","CPUPerc":"36.54%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.77%","MemUsage":"515.3MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"15MB / 26MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"2.99%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.39%","MemUsage":"8.68MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"7.99MB / 9.62MB","PIDs":"5"}
+{"BlockIO":"144MB / 115kB","CPUPerc":"0.06%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.67%","MemUsage":"89.63MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:33:12.170933+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"65.49%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.11%","MemUsage":"455.2MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"38MB / 29.5MB","PIDs":"75"}
+{"BlockIO":"178MB / 581MB","CPUPerc":"68.13%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.77%","MemUsage":"515.1MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"20.2MB / 35.2MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"5.20%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.76%","MemUsage":"9.629MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"10.8MB / 13MB","PIDs":"5"}
+{"BlockIO":"144MB / 131kB","CPUPerc":"0.12%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.61%","MemUsage":"89.18MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:33:29.890624+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"31.89%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.13%","MemUsage":"455.9MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"47.9MB / 37.2MB","PIDs":"76"}
+{"BlockIO":"178MB / 601MB","CPUPerc":"72.12%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.78%","MemUsage":"515.4MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"25.1MB / 43.8MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"2.76%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.75%","MemUsage":"9.602MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"13.6MB / 16.4MB","PIDs":"5"}
+{"BlockIO":"144MB / 131kB","CPUPerc":"0.08%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.66%","MemUsage":"89.57MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:33:47.689248+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"59.86%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.14%","MemUsage":"456.4MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"57.3MB / 44.4MB","PIDs":"76"}
+{"BlockIO":"178MB / 622MB","CPUPerc":"69.93%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.84%","MemUsage":"517.3MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"30.6MB / 53.6MB","PIDs":"53"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"6.74%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.78%","MemUsage":"9.676MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"16.4MB / 19.8MB","PIDs":"5"}
+{"BlockIO":"144MB / 147kB","CPUPerc":"0.30%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.67%","MemUsage":"89.62MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:34:05.559847+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"28.18%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.16%","MemUsage":"457.1MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"67.8MB / 52.6MB","PIDs":"75"}
+{"BlockIO":"178MB / 642MB","CPUPerc":"38.42%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.81%","MemUsage":"516.5MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"35.8MB / 62.8MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"2.91%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.66%","MemUsage":"9.363MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"19.3MB / 23.2MB","PIDs":"5"}
+{"BlockIO":"144MB / 147kB","CPUPerc":"0.07%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.64%","MemUsage":"89.37MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:34:23.268344+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"27.51%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.17%","MemUsage":"457.5MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"77.2MB / 59.8MB","PIDs":"75"}
+{"BlockIO":"178MB / 660MB","CPUPerc":"35.83%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.82%","MemUsage":"516.8MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"40.7MB / 71.5MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"2.87%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.77%","MemUsage":"9.66MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"22MB / 26.3MB","PIDs":"5"}
+{"BlockIO":"144MB / 164kB","CPUPerc":"0.10%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.53%","MemUsage":"96.24MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:34:40.044332+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"48.04%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.17%","MemUsage":"457.6MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"87.1MB / 67.4MB","PIDs":"76"}
+{"BlockIO":"178MB / 679MB","CPUPerc":"44.47%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.82%","MemUsage":"516.7MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"45.9MB / 80.7MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.07%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.68%","MemUsage":"9.422MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"24.8MB / 29.7MB","PIDs":"5"}
+{"BlockIO":"144MB / 164kB","CPUPerc":"0.11%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.53%","MemUsage":"96.23MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:34:57.748029+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"36.72%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.18%","MemUsage":"458MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"96.9MB / 75MB","PIDs":"75"}
+{"BlockIO":"178MB / 696MB","CPUPerc":"29.83%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.83%","MemUsage":"517MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"50.8MB / 89.3MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.60%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"4.33%","MemUsage":"11.09MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"27.4MB / 32.9MB","PIDs":"11"}
+{"BlockIO":"144MB / 180kB","CPUPerc":"0.14%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.53%","MemUsage":"96.21MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:35:15.386790+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"28.78%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.23%","MemUsage":"459.8MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"107MB / 82.7MB","PIDs":"75"}
+{"BlockIO":"178MB / 714MB","CPUPerc":"41.69%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.83%","MemUsage":"517MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"56.3MB / 99MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.11%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.63%","MemUsage":"9.305MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"30.4MB / 36.4MB","PIDs":"5"}
+{"BlockIO":"144MB / 180kB","CPUPerc":"0.06%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"12.50%","MemUsage":"95.97MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:35:33.150612+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"49.05%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.29%","MemUsage":"462.5MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"117MB / 90.4MB","PIDs":"76"}
+{"BlockIO":"178MB / 731MB","CPUPerc":"51.58%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.82%","MemUsage":"516.8MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"61.2MB / 108MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.69%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.86%","MemUsage":"9.883MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"33.2MB / 39.8MB","PIDs":"5"}
+{"BlockIO":"144MB / 197kB","CPUPerc":"0.09%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.70%","MemUsage":"89.84MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:35:50.906507+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"41.19%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.23%","MemUsage":"460MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"126MB / 97.6MB","PIDs":"75"}
+{"BlockIO":"178MB / 749MB","CPUPerc":"36.53%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.83%","MemUsage":"517MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"66.4MB / 117MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.05%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.65%","MemUsage":"9.34MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"35.9MB / 43MB","PIDs":"5"}
+{"BlockIO":"144MB / 213kB","CPUPerc":"0.08%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.70%","MemUsage":"89.84MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:36:07.751933+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"53.97%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.23%","MemUsage":"460MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"136MB / 105MB","PIDs":"75"}
+{"BlockIO":"178MB / 766MB","CPUPerc":"71.25%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.83%","MemUsage":"517.1MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"71.7MB / 126MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"4.56%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.80%","MemUsage":"9.727MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"38.7MB / 46.4MB","PIDs":"5"}
+{"BlockIO":"144MB / 213kB","CPUPerc":"0.13%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.71%","MemUsage":"89.95MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:36:25.601227+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"30.32%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.23%","MemUsage":"460.1MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"146MB / 113MB","PIDs":"75"}
+{"BlockIO":"178MB / 781MB","CPUPerc":"34.68%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.83%","MemUsage":"516.9MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"76.6MB / 135MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"2.94%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.54%","MemUsage":"9.051MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"41.6MB / 49.8MB","PIDs":"5"}
+{"BlockIO":"144MB / 229kB","CPUPerc":"3.10%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.96%","MemUsage":"91.87MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"23"}
+
+[2026-11-25T10:36:43.400423+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"41.20%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.23%","MemUsage":"460MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"156MB / 121MB","PIDs":"75"}
+{"BlockIO":"178MB / 799MB","CPUPerc":"37.82%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.82%","MemUsage":"516.8MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"82.1MB / 145MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"3.09%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.66%","MemUsage":"9.375MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"44.2MB / 52.9MB","PIDs":"5"}
+{"BlockIO":"144MB / 229kB","CPUPerc":"0.08%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.77%","MemUsage":"90.43MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}
+
+[2026-11-25T10:37:01.232167+00:00] docker stats
+{"BlockIO":"221MB / 0B","CPUPerc":"32.34%","Container":"d699ce52b14218a7aca404358c191e96c89f1a0d8ad6fc5632643e7abd65229a","ID":"d699ce52b142","MemPerc":"11.24%","MemUsage":"460.3MiB / 4GiB","Name":"hb-nf01-ba744b73c23f2899-backend-1","NetIO":"166MB / 128MB","PIDs":"75"}
+{"BlockIO":"178MB / 815MB","CPUPerc":"44.72%","Container":"59d8852134415eab977c29d3ffd3513f5257b476b5ee5ea9cce19ca012d29cad","ID":"59d885213441","MemPerc":"16.84%","MemUsage":"517.2MiB / 3GiB","Name":"hb-nf01-ba744b73c23f2899-mysql-1","NetIO":"87.3MB / 154MB","PIDs":"47"}
+{"BlockIO":"10.1MB / 0B","CPUPerc":"5.56%","Container":"7291ac092ee8d898c341e2a6dac9166f0abc94f1aa560a3075b47078cf56d996","ID":"7291ac092ee8","MemPerc":"3.67%","MemUsage":"9.402MiB / 256MiB","Name":"hb-nf01-ba744b73c23f2899-frontend-1","NetIO":"47.2MB / 56.5MB","PIDs":"5"}
+{"BlockIO":"144MB / 246kB","CPUPerc":"0.08%","Container":"c7e3dbf7d8a7e93ed61ee73f5469c44a0024e433d1365ad5ec5a165bbceadefe","ID":"c7e3dbf7d8a7","MemPerc":"11.73%","MemUsage":"90.12MiB / 768MiB","Name":"hb-nf01-ba744b73c23f2899-wiremock-1","NetIO":"2.24kB / 126B","PIDs":"21"}

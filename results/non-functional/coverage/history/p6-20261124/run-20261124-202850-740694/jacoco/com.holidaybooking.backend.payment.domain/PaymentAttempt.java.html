@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentAttempt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.domain</a> &gt; <span class="el_source">PaymentAttempt.java</span></div><h1>PaymentAttempt.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.domain;
+
+import com.holidaybooking.backend.shared.domain.BaseEntity;
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.*;
+
+/** 一次渠道支付尝试。商户订单号保持唯一，已成功状态不得被待支付或关闭通知回退。 */
+@Entity
+@Table(name = &quot;payment_attempt&quot;)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class PaymentAttempt extends BaseEntity {
+<span class="fc" id="L15">    public enum Status {</span>
+<span class="fc" id="L16">        CREATED,</span>
+<span class="fc" id="L17">        PENDING,</span>
+<span class="fc" id="L18">        UNKNOWN,</span>
+<span class="fc" id="L19">        SUCCEEDED,</span>
+<span class="fc" id="L20">        CLOSED,</span>
+<span class="fc" id="L21">        EXCEPTION</span>
+    }
+
+    @Column(nullable = false)
+    private Long paymentOrderId;
+
+    @Column(nullable = false, unique = true, length = 64)
+    private String outTradeNo;
+
+    @Column(nullable = false, length = 10)
+    private String method;
+
+    @Column(nullable = false, length = 20)
+    private String provider;
+
+<span class="fc" id="L36">    @Enumerated(EnumType.STRING)</span>
+    @Column(nullable = false, length = 20)
+    private Status status = Status.CREATED;
+
+    @Column(length = 128)
+    private String providerTradeNo;
+
+    @Column(length = 2048)
+    private String checkoutUrl;
+
+    private Instant paidAt;
+
+<span class="fc" id="L48">    public PaymentAttempt(long orderId, String method, String provider) {</span>
+<span class="fc" id="L49">        paymentOrderId = orderId;</span>
+<span class="fc" id="L50">        this.method = method;</span>
+<span class="fc" id="L51">        this.provider = provider;</span>
+<span class="fc" id="L52">        outTradeNo = &quot;HB&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;);</span>
+<span class="fc" id="L53">    }</span>
+
+    public boolean unresolved() {
+<span class="fc bfc" id="L56" title="All 6 branches covered.">        return status == Status.CREATED || status == Status.PENDING || status == Status.UNKNOWN;</span>
+    }
+
+    public void pending(String url) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (unresolved()) {</span>
+<span class="fc" id="L61">            status = Status.PENDING;</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">            if (url != null) {</span>
+<span class="fc" id="L63">                checkoutUrl = url;</span>
+            }
+        }
+<span class="fc" id="L66">    }</span>
+
+    public void unknown() {
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (unresolved()) {</span>
+<span class="fc" id="L70">            status = Status.UNKNOWN;</span>
+        }
+<span class="fc" id="L72">    }</span>
+
+    public void close() {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (unresolved()) {</span>
+<span class="fc" id="L76">            status = Status.CLOSED;</span>
+        }
+<span class="fc" id="L78">    }</span>
+
+    public void paid(String trade, Instant time, boolean exception) {
+<span class="fc" id="L81">        providerTradeNo = trade;</span>
+<span class="fc" id="L82">        paidAt = time;</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        status = exception ? Status.EXCEPTION : Status.SUCCEEDED;</span>
+<span class="fc" id="L84">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

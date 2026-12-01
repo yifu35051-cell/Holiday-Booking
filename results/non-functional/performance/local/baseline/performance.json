@@ -1,0 +1,41 @@
+{
+  "scenario": "NFR01",
+  "scope": "Local Java + container MySQL; no Nginx in this run",
+  "dataset": {
+    "rooms": 100,
+    "bookings": 10000,
+    "customers": 50
+  },
+  "sessions": 50,
+  "duration_seconds": 300,
+  "pacing": "one request per second per session; alternating endpoints",
+  "utc": "2026-11-24T08:02:08.302841+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "host_logical_processors": 12,
+  "jvm_processors": 4,
+  "jvm_max_heap_gib": 2,
+  "backend_jar_sha256": "be33f67c0e39894468d161099eaccb9d70ef27156530c6f6a9e9506bd6ef29b9",
+  "metrics": {
+    "availability": {
+      "samples": 7478,
+      "p50_ms": 91.448,
+      "p95_ms": 160.206,
+      "max_ms": 927.007,
+      "invalid_responses": 0,
+      "http_counts": {
+        "200": 7478
+      }
+    },
+    "bookings": {
+      "samples": 7475,
+      "p50_ms": 47.564,
+      "p95_ms": 94.867,
+      "max_ms": 866.677,
+      "invalid_responses": 0,
+      "http_counts": {
+        "200": 7475
+      }
+    }
+  },
+  "meets_http_latency_and_error_threshold": true
+}

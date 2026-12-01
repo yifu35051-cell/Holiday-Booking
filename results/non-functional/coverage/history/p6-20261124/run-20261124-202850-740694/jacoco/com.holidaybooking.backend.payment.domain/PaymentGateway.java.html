@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentGateway.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.domain</a> &gt; <span class="el_source">PaymentGateway.java</span></div><h1>PaymentGateway.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
+
+/**
+ * External provider I/O stays outside the business transaction. The local wallet simulator joins
+ * its debit transaction; only verified gateway results enter the business state machine.
+ */
+public interface PaymentGateway {
+<span class="fc" id="L12">    enum State {</span>
+<span class="fc" id="L13">        PENDING,</span>
+<span class="fc" id="L14">        PAID,</span>
+<span class="fc" id="L15">        CLOSED,</span>
+<span class="fc" id="L16">        UNKNOWN</span>
+    }
+
+<span class="fc" id="L19">    record Command(</span>
+            String outTradeNo,
+            String method,
+            BigDecimal amount,
+            Instant expiresAt,
+            String subject) {}
+
+<span class="fc" id="L26">    record Result(</span>
+            String outTradeNo,
+            State state,
+            BigDecimal amount,
+            String tradeNo,
+            Instant paidAt,
+            String checkoutUrl) {}
+
+    String provider();
+
+    /** Network authorization check, called before taking a wallet/database lock. */
+<span class="fc" id="L37">    default void beforeAuthorize(Command command) {}</span>
+
+    /** Durable channel event scheduling after the debit commits. */
+    default boolean asynchronousConfirmation() {
+<span class="fc" id="L41">        return false;</span>
+    }
+
+    Result create(Command command);
+
+    Result query(Command command);
+
+    Result close(Command command);
+
+<span class="fc" id="L50">    record RefundCommand(String requestNo, String outTradeNo, BigDecimal amount) {}</span>
+
+<span class="fc" id="L52">    enum RefundState {</span>
+<span class="fc" id="L53">        SUCCEEDED,</span>
+<span class="fc" id="L54">        UNKNOWN</span>
+    }
+
+    /** 同一退款号可安全重试；不能把网络超时当成明确失败。 */
+    default RefundState refund(RefundCommand command) {
+<span class="nc" id="L59">        return RefundState.UNKNOWN;</span>
+    }
+
+    default Result verifyCallback(Map&lt;String, String&gt; parameters) {
+<span class="nc" id="L63">        throw new UnsupportedOperationException(&quot;Callbacks unavailable&quot;);</span>
+    }
+
+    default void simulate(Command command) {
+<span class="nc" id="L67">        throw new UnsupportedOperationException(&quot;Simulation unavailable&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

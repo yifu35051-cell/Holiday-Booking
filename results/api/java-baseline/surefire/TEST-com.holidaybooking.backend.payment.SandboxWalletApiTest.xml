@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.holidaybooking.backend.payment.SandboxWalletApiTest" time="9.653" tests="2" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="walletResponseNeverContainsCredentials" classname="com.holidaybooking.backend.payment.SandboxWalletApiTest" time="5.618">
+    </testcase>
+  <testcase name="authenticationCsrfAndRemovedBypassAreEnforced" classname="com.holidaybooking.backend.payment.SandboxWalletApiTest" time="1.336">
+    </testcase>
+</testsuite>

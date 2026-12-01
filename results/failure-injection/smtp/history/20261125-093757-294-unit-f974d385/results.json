@@ -1,0 +1,60 @@
+{
+  "startedAt" : "2026-11-25T01:37:57.284648100Z",
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: Read timed out"
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "PASSED",
+    "actual" : [ ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: Read timed out"
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: Read timed out"
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: Read timed out"
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "classifiesRepliesFromTheActualSmtpTransport",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "FAILED",
+    "actual" : [ ],
+    "reason" : "java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: Read timed out"
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.SmtpTransportFailureTest",
+    "method" : "aRefusedConnectionAllowsBoundedRetry",
+    "input" : "未声明输入",
+    "expected" : "未声明预期",
+    "status" : "PASSED",
+    "actual" : [ ],
+    "reason" : ""
+  } ]
+}

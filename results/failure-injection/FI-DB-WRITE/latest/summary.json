@@ -1,0 +1,11 @@
+{
+    "caseId":  "FI-DB-WRITE",
+    "status":  "PASS",
+    "message":  "Automated acceptance checks passed. See the API, database, WireMock and worker evidence in this run.",
+    "project":  "hb-acceptance-20261125-115625-841-29232",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T03:56:25.8536584Z",
+    "finishedUtc":  "2026-11-25T03:58:10.4407353Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

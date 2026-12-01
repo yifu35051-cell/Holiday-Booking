@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxPaymentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.api</a> &gt; <span class="el_source">SandboxPaymentController.java</span></div><h1>SandboxPaymentController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.api;
+
+import com.holidaybooking.backend.payment.application.PaymentService;
+import com.holidaybooking.backend.payment.application.SandboxWalletService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 离线沙箱收银台。旧的无密码 /dev/.../succeed 路由不再注册。 */
+@RestController
+@Profile({&quot;local&quot;, &quot;test&quot;, &quot;sandbox&quot;})
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression(
+        &quot;'${booking.payment-mode}' == 'mock' or '${booking.payment-mode}' == 'wiremock'&quot;)
+@RequestMapping(&quot;/api/v1/sandbox&quot;)
+@RequiredArgsConstructor
+public class SandboxPaymentController {
+    private final PaymentService payments;
+    private final SandboxWalletService wallet;
+
+<span class="fc" id="L25">    public record Setup(</span>
+            @NotBlank @Size(max = 72) String loginPassword,
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String pin,
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String confirmation) {}
+
+<span class="nc" id="L30">    public record ChangePin(</span>
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String oldPin,
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String pin,
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String confirmation) {}
+
+<span class="nc" id="L35">    public record Authorize(@NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String pin) {}</span>
+
+<span class="nc" id="L37">    public record Credit(</span>
+            @NotBlank @Size(max = 20) String amount,
+            @NotBlank @Pattern(regexp = &quot;[0-9]{6}&quot;) String pin) {}
+
+    @GetMapping(&quot;/wallet&quot;)
+    public ApiResponse&lt;SandboxWalletService.WalletView&gt; get(Authentication auth) {
+<span class="fc" id="L43">        return ApiResponse.of(wallet.get(Long.parseLong(auth.getName())));</span>
+    }
+
+    @PostMapping(&quot;/wallet/setup&quot;)
+    public ApiResponse&lt;SandboxWalletService.WalletView&gt; setup(
+            Authentication auth, @Valid @RequestBody Setup input) {
+<span class="fc" id="L49">        return ApiResponse.of(</span>
+<span class="fc" id="L50">                wallet.setup(</span>
+<span class="fc" id="L51">                        Long.parseLong(auth.getName()),</span>
+<span class="fc" id="L52">                        input.loginPassword(),</span>
+<span class="fc" id="L53">                        input.pin(),</span>
+<span class="fc" id="L54">                        input.confirmation()));</span>
+    }
+
+    @PutMapping(&quot;/wallet/pin&quot;)
+    public ApiResponse&lt;SandboxWalletService.WalletView&gt; changePin(
+            Authentication auth, @Valid @RequestBody ChangePin input) {
+<span class="nc" id="L60">        return ApiResponse.of(</span>
+<span class="nc" id="L61">                wallet.changePin(</span>
+<span class="nc" id="L62">                        Long.parseLong(auth.getName()),</span>
+<span class="nc" id="L63">                        input.oldPin(),</span>
+<span class="nc" id="L64">                        input.pin(),</span>
+<span class="nc" id="L65">                        input.confirmation()));</span>
+    }
+
+    @PostMapping(&quot;/wallet/credits&quot;)
+    public ApiResponse&lt;SandboxWalletService.WalletView&gt; credit(
+            Authentication auth,
+            @RequestHeader(&quot;Idempotency-Key&quot;) String key,
+            @Valid @RequestBody Credit input) {
+<span class="nc" id="L73">        return ApiResponse.of(</span>
+<span class="nc" id="L74">                wallet.credit(Long.parseLong(auth.getName()), input.amount(), input.pin(), key));</span>
+    }
+
+    @GetMapping(&quot;/wallet/entries&quot;)
+    public ApiResponse&lt;List&lt;SandboxWalletService.EntryView&gt;&gt; entries(
+            Authentication auth,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L82">        return ApiResponse.of(wallet.entries(Long.parseLong(auth.getName()), page, size));</span>
+    }
+
+    @PostMapping(&quot;/payment-attempts/{id}/authorize&quot;)
+    public ApiResponse&lt;PaymentService.OrderView&gt; authorize(
+            Authentication auth, @PathVariable long id, @Valid @RequestBody Authorize input) {
+<span class="nc" id="L88">        return ApiResponse.of(</span>
+<span class="nc" id="L89">                payments.authorizeSandbox(Long.parseLong(auth.getName()), id, input.pin()));</span>
+    }
+
+    @PostMapping(&quot;/payment-attempts/{id}/cancel&quot;)
+    public ApiResponse&lt;PaymentService.OrderView&gt; cancel(
+            Authentication auth, @PathVariable long id) {
+<span class="nc" id="L95">        return ApiResponse.of(payments.cancelAttempt(Long.parseLong(auth.getName()), id));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

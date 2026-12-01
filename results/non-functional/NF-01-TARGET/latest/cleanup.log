@@ -1,0 +1,24 @@
+
+[2026-11-25T10:37:10.844931+00:00] docker compose
+ Container hb-nf01-ba744b73c23f2899-frontend-1  Stopping
+ Container hb-nf01-ba744b73c23f2899-frontend-1  Stopped
+ Container hb-nf01-ba744b73c23f2899-frontend-1  Removing
+ Container hb-nf01-ba744b73c23f2899-frontend-1  Removed
+ Container hb-nf01-ba744b73c23f2899-backend-1  Stopping
+ Container hb-nf01-ba744b73c23f2899-backend-1  Stopped
+ Container hb-nf01-ba744b73c23f2899-backend-1  Removing
+ Container hb-nf01-ba744b73c23f2899-backend-1  Removed
+ Container hb-nf01-ba744b73c23f2899-wiremock-1  Stopping
+ Container hb-nf01-ba744b73c23f2899-mysql-1  Stopping
+ Container hb-nf01-ba744b73c23f2899-wiremock-1  Stopped
+ Container hb-nf01-ba744b73c23f2899-wiremock-1  Removing
+ Container hb-nf01-ba744b73c23f2899-wiremock-1  Removed
+ Container hb-nf01-ba744b73c23f2899-mysql-1  Stopped
+ Container hb-nf01-ba744b73c23f2899-mysql-1  Removing
+ Container hb-nf01-ba744b73c23f2899-mysql-1  Removed
+ Network hb-nf01-ba744b73c23f2899_default  Removing
+ Volume hb-nf01-ba744b73c23f2899_mysql-data  Removing
+ Volume hb-nf01-ba744b73c23f2899_demo-credentials  Removing
+ Volume hb-nf01-ba744b73c23f2899_mysql-data  Removed
+ Volume hb-nf01-ba744b73c23f2899_demo-credentials  Removed
+ Network hb-nf01-ba744b73c23f2899_default  Removed

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "CUSTOMER-BOOK-PAY-AMEND",
+    "screenshots": [
+      "screenshots/customer-payment.png",
+      "screenshots/customer-amendment.png"
+    ],
+    "bookingId": "5",
+    "orderId": "6",
+    "trade": "HB6e9e7c4b3b9943a78b4230d5d2aa8669",
+    "changeId": "2",
+    "status": "PASS"
+  },
+  {
+    "id": "ADMIN-CATALOG-AUDIT",
+    "screenshots": [
+      "screenshots/admin-catalog-write.png"
+    ],
+    "resourceId": "5",
+    "status": "PASS"
+  },
+  {
+    "id": "STAFF-BLOCK-RELEASE",
+    "screenshots": [
+      "screenshots/staff-room-block.png"
+    ],
+    "roomId": "21",
+    "blockId": "2",
+    "availableBefore": 6,
+    "availableAfterRelease": 6,
+    "status": "PASS"
+  },
+  {
+    "id": "MAIL-SEND-READ-RESTORE",
+    "screenshots": [
+      "screenshots/mail-inbox-restored.png"
+    ],
+    "messageId": "M5",
+    "status": "PASS"
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "personalMailUsesAuthenticatedReplyToAndConfiguredFrom",
+    "input" : "smtp模式，MAIL_FROM=system@qq.com；用户customer@qq.com发给staff@qq.com，主题Question、正文Hello",
+    "expected" : "SENT；SMTP From为系统地址、Reply-To为客户地址、To为员工地址，主题正文原样传递",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: system@qq.com", "实际断言值: customer@qq.com", "实际断言值: [staff@qq.com]", "实际断言值: Question", "实际断言值: Hello" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "explicitSmtpRejectionsAreDifferentFromAmbiguousDelivery",
+    "input" : "4xx, 5xx, QUIT error and post-DATA timeout wrapped in Spring Mail exceptions",
+    "expected" : "Temporary refusal retries, permanent refusal fails, ambiguous submission remains UNKNOWN",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: RETRY", "实际断言值: FAILED", "实际断言值: RETRY", "实际断言值: UNKNOWN", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "localAndRestrictedModesDoNotSendMail",
+    "input" : "同一邮件任务分别采用log、disabled和smtp但收件人不在允许名单的配置",
+    "expected" : "依次SIMULATED、FAILED、FAILED；均不调用SMTP发送器",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SIMULATED", "实际断言值: FAILED", "实际断言值: FAILED" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "smtpOutcomesDistinguishAcceptanceRetryAndUncertainty",
+    "input" : "SMTP发送器依次正常返回、抛认证失败、抛发送结果未知异常",
+    "expected" : "依次SENT、FAILED、UNKNOWN；SENT只代表SMTP接受，不代表最终收件",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: FAILED", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  } ],
+  "startedAt" : "2026-11-25T03:00:58.151838100Z"
+}

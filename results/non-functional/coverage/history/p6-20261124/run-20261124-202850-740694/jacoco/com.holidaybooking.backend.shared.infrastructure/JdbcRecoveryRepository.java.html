@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcRecoveryRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.infrastructure</a> &gt; <span class="el_source">JdbcRecoveryRepository.java</span></div><h1>JdbcRecoveryRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.infrastructure;
+
+import com.holidaybooking.backend.shared.domain.RecoveryRepository;
+import java.time.Instant;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Leases are committed before network I/O. After 12 failures recovery requires operator release.
+ */
+@Repository
+@RequiredArgsConstructor
+public class JdbcRecoveryRepository implements RecoveryRepository {
+    private final JdbcClient jdbc;
+
+    @Transactional
+    public boolean claim(String key, Instant now) {
+<span class="nc" id="L22">        jdbc.sql(</span>
+                        &quot;insert ignore into integration_recovery(operation_key,next_attempt_at,source_trace) values(?,?,?)&quot;)
+<span class="nc" id="L24">                .params(key, JdbcTime.write(now), MDC.get(&quot;traceId&quot;))</span>
+<span class="nc" id="L25">                .update();</span>
+<span class="nc" id="L26">        return jdbc.sql(</span>
+                                &quot;update integration_recovery set lease_until=? where operation_key=? &quot;
+                                        + &quot;and manual_review=false and next_attempt_at&lt;=? and (lease_until is null or lease_until&lt;?)&quot;)
+<span class="nc" id="L29">                        .params(</span>
+<span class="nc" id="L30">                                JdbcTime.write(now.plusSeconds(120)),</span>
+                                key,
+<span class="nc" id="L32">                                JdbcTime.write(now),</span>
+<span class="nc" id="L33">                                JdbcTime.write(now))</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">                        .update()</span>
+                == 1;
+    }
+
+    @Transactional
+    public void complete(String key, boolean terminal, boolean healthy, Instant now) {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (terminal) {</span>
+<span class="nc" id="L41">            jdbc.sql(&quot;delete from integration_recovery where operation_key=?&quot;).param(key).update();</span>
+<span class="nc" id="L42">            return;</span>
+        }
+<span class="nc" id="L44">        int failures =</span>
+<span class="nc" id="L45">                jdbc.sql(</span>
+                                &quot;select attempts from integration_recovery where operation_key=? for update&quot;)
+<span class="nc" id="L47">                        .param(key)</span>
+<span class="nc" id="L48">                        .query(Integer.class)</span>
+<span class="nc" id="L49">                        .single();</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        failures = healthy ? 0 : failures + 1;</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        long delay = healthy ? 60 : Math.min(1800, 60L &lt;&lt; Math.min(failures - 1, 5));</span>
+<span class="nc" id="L52">        jdbc.sql(</span>
+                        &quot;update integration_recovery set attempts=?,next_attempt_at=?,lease_until=null,manual_review=? where operation_key=?&quot;)
+<span class="nc bnc" id="L54" title="All 2 branches missed.">                .params(failures, JdbcTime.write(now.plusSeconds(delay)), failures &gt;= 12, key)</span>
+<span class="nc" id="L55">                .update();</span>
+<span class="nc" id="L56">    }</span>
+
+    public List&lt;Status&gt; review() {
+<span class="nc" id="L59">        return jdbc.sql(</span>
+                        &quot;select operation_key,attempts,next_attempt_at,manual_review from integration_recovery where manual_review=true union all select concat('CALLBACK:',id),attempts,next_attempt_at,true from sandbox_payment_event where state='REVIEW' order by next_attempt_at limit 100&quot;)
+<span class="nc" id="L61">                .query(</span>
+                        (rs, n) -&gt;
+<span class="nc" id="L63">                                new Status(</span>
+<span class="nc" id="L64">                                        rs.getString(&quot;operation_key&quot;),</span>
+<span class="nc" id="L65">                                        rs.getInt(&quot;attempts&quot;),</span>
+<span class="nc" id="L66">                                        JdbcTime.read(rs, &quot;next_attempt_at&quot;),</span>
+<span class="nc" id="L67">                                        rs.getBoolean(&quot;manual_review&quot;)))</span>
+<span class="nc" id="L68">                .list();</span>
+    }
+
+    public void release(String key, Instant now) {
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (key.startsWith(&quot;CALLBACK:&quot;)) {</span>
+<span class="nc" id="L73">            jdbc.sql(</span>
+                            &quot;update sandbox_payment_event set attempts=0,state='READY',next_attempt_at=? where id=? and state='REVIEW'&quot;)
+<span class="nc" id="L75">                    .params(JdbcTime.write(now), Long.parseLong(key.substring(9)))</span>
+<span class="nc" id="L76">                    .update();</span>
+<span class="nc" id="L77">            return;</span>
+        }
+<span class="nc" id="L79">        jdbc.sql(</span>
+                        &quot;update integration_recovery set attempts=0,manual_review=false,next_attempt_at=? where operation_key=? and (lease_until is null or lease_until&lt;?)&quot;)
+<span class="nc" id="L81">                .params(JdbcTime.write(now), key, JdbcTime.write(now))</span>
+<span class="nc" id="L82">                .update();</span>
+<span class="nc" id="L83">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

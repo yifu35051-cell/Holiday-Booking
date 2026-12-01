@@ -1,0 +1,148 @@
+{
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "personalMailUsesAuthenticatedReplyToAndConfiguredFrom",
+    "input" : "smtp模式，MAIL_FROM=system@qq.com；用户customer@qq.com发给staff@qq.com，主题Question、正文Hello",
+    "expected" : "SENT；SMTP From为系统地址、Reply-To为客户地址、To为员工地址，主题正文原样传递",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: system@qq.com", "实际断言值: customer@qq.com", "实际断言值: [staff@qq.com]", "实际断言值: Question", "实际断言值: Hello" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "explicitSmtpRejectionsAreDifferentFromAmbiguousDelivery",
+    "input" : "4xx, 5xx, QUIT error and post-DATA timeout wrapped in Spring Mail exceptions",
+    "expected" : "Temporary refusal retries, permanent refusal fails, ambiguous submission remains UNKNOWN",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: RETRY", "实际断言值: FAILED", "实际断言值: RETRY", "实际断言值: UNKNOWN", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "localAndRestrictedModesDoNotSendMail",
+    "input" : "同一邮件任务分别采用log、disabled和smtp但收件人不在允许名单的配置",
+    "expected" : "依次SIMULATED、FAILED、FAILED；均不调用SMTP发送器",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SIMULATED", "实际断言值: FAILED", "实际断言值: FAILED" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.mail.EmailAdapterTest",
+    "method" : "smtpOutcomesDistinguishAcceptanceRetryAndUncertainty",
+    "input" : "SMTP发送器依次正常返回、抛认证失败、抛发送结果未知异常",
+    "expected" : "依次SENT、FAILED、UNKNOWN；SENT只代表SMTP接受，不代表最终收件",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: SENT", "实际断言值: FAILED", "实际断言值: UNKNOWN" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.AlipaySignatureTest",
+    "method" : "validCallbackVerifiesAndParsesChinaTime",
+    "input" : "本地RSA2签名、金额100、商户正确、北京时间2026-10-22 08:00",
+    "expected" : "结果PAID、金额100.00、时间2026-10-22T00:00:00Z",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: PAID", "实际断言值: 100.00", "实际断言值: 2026-10-22T00:00:00Z" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.AlipaySignatureTest",
+    "method" : "evenSignedCallbackMustBelongToConfiguredMerchant",
+    "input" : "错误seller_id但签名有效",
+    "expected" : "拒绝不属于本商户的回调",
+    "status" : "PASSED",
+    "actual" : [ "实际异常: DomainException: 支付回调验证失败", "业务错误码: INVALID_SIGNATURE" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.AlipaySignatureTest",
+    "method" : "missingFieldsAndMalformedDatesAreControlledErrors",
+    "input" : "空回调；有效签名但付款时间not-a-date",
+    "expected" : "两者均为可控DomainException，不确认支付",
+    "status" : "PASSED",
+    "actual" : [ "实际异常: DomainException: 支付回调缺少必填参数", "业务错误码: INVALID_CALLBACK", "实际异常: DomainException: 支付回调参数或签名无效", "业务错误码: INVALID_CALLBACK" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.AlipaySignatureTest",
+    "method" : "alteredAmountFailsSignatureVerification",
+    "input" : "签名后将100改为0.01但不重新签名",
+    "expected" : "验签拒绝",
+    "status" : "PASSED",
+    "actual" : [ "实际异常: DomainException: 支付回调验证失败", "业务错误码: INVALID_SIGNATURE" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.PaymentRulesTest",
+    "method" : "paymentMustMatchTrustedAmountAndExactMethod",
+    "input" : "合法Alipay/Wechat及非法大小写、cash、空方式；不匹配或非法金额",
+    "expected" : "合法请求接受；非法方式UnsupportedPaymentMethodException；非法金额PaymentAmountMismatchException",
+    "status" : "PASSED",
+    "actual" : [ "实际异常: UnsupportedPaymentMethodException: 支付方式只能是 Alipay 或 Wechat", "实际异常: UnsupportedPaymentMethodException: 支付方式只能是 Alipay 或 Wechat", "实际异常: UnsupportedPaymentMethodException: 支付方式只能是 Alipay 或 Wechat", "实际异常: UnsupportedPaymentMethodException: 支付方式只能是 Alipay 或 Wechat", "实际异常: UnsupportedPaymentMethodException: 支付方式只能是 Alipay 或 Wechat", "实际异常: PaymentAmountMismatchException: 支付金额与订单应付金额不一致", "实际异常: PaymentAmountMismatchException: 支付金额与订单应付金额不一致", "实际异常: PaymentAmountMismatchException: 支付金额与订单应付金额不一致", "实际异常: PaymentAmountMismatchException: 支付金额与订单应付金额不一致" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "circuitAllowsOnlyOneRecoveryProbe",
+    "input" : "Five consecutive channel failures at t=0; retry at t=29999ms and t=30000ms; one probe succeeds",
+    "expected" : "Circuit rejects calls before 30s, admits one half-open probe, rejects concurrent probe, closes on success",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: true" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "callbackRejectsTamperingAndStaleEvents",
+    "input" : "HMAC secret=32 ASCII characters; timestamp=T0; trade=HB123; tampered body/signature and timestamp T0-301s",
+    "expected" : "Original signature accepted; altered body, malformed signature and stale event rejected",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: true" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "callbackBoundsBodyAndAuthenticatesBeforeParsing",
+    "input" : "Signed UTF-8 JSON, altered bytes, signed non-string trade and 1025-byte body",
+    "expected" : "Only valid signed JSON with a string trade invokes payment reconciliation",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: Only the exact signed UTF-8 callback reached reconciliation" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "httpFailuresAndMismatchedTradesCannotReachLedger",
+    "input" : "POST /channel/create for HB123; HTTP 503, mismatched HB999, oversized and stalled bodies",
+    "expected" : "All invalid responses rejected; a valid matching response reaches the ledger once",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: 503, mismatched, oversized and stalled responses blocked; matching response delegated once" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.payment.SandboxProtocolTest",
+    "method" : "walletPinProtectionPreservesLegacyAndBindsAccount",
+    "input" : "Legacy BCrypt PIN, independent 32-byte pepper, correct and wrong PIN/user/key",
+    "expected" : "Legacy PIN can be upgraded; protected hash requires correct PIN, account and key",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: Legacy PIN accepted; protected PIN bound to account and independent key" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.shared.DesignBoundaryTest",
+    "method" : "coreLayersDoNotDependOnTransportOrPersistenceAdapters",
+    "input" : "All Java files under src/main/java in domain and application packages",
+    "expected" : "No application/domain reference to a project api or infrastructure package; Spring/JPA domain annotations allowed",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: []" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.shared.DesignBoundaryTest",
+    "method" : "roundedZeroQuoteCannotCreatePayment",
+    "input" : "Night price=0.01 CNY, membership ratio=0.01, one available room and one night",
+    "expected" : "Quote rejected with PRICE_TOO_LOW before any quote persistence; zero-value payment never created",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: PRICE_TOO_LOW" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.shared.DomainRulesTest",
+    "method" : "checkoutIsExclusiveAndSameDayCutoffUsesResortZone",
+    "input" : "10月22日到24日；当地14:59:59和15:00尝试当日入住；零晚区间",
+    "expected" : "占22/23两晚不含24；截止前接受，15:00和零晚区间拒绝",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: [2026-10-22, 2026-10-23]", "实际异常: DomainException: 入住日期超出可预订范围", "业务错误码: STAY_OUT_OF_RANGE", "实际异常: DomainException: 离店日期必须晚于入住日期", "业务错误码: INVALID_STAY" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.shared.DomainRulesTest",
+    "method" : "roundsEachNightBeforeSumming",
+    "input" : "100.05乘0.9；非法金额1.001和-1",
+    "expected" : "逐晚结果90.05；超精度及负数金额拒绝",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: 90.05", "实际异常: IllegalArgumentException: 金额最多包含两位小数", "实际异常: IllegalArgumentException: 金额超出有效范围" ],
+    "reason" : ""
+  } ],
+  "startedAt" : "2026-11-23T15:56:17.508295600Z"
+}

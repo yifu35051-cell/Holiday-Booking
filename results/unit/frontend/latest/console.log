@@ -1,0 +1,32 @@
+failed to load config from D:\PycharmProjects\Holiday-Booking\frontend\vitest.config.ts
+
+⎯⎯⎯⎯⎯⎯⎯ Startup Error ⎯⎯⎯⎯⎯⎯⎯⎯
+Error: Build failed with 1 error:
+
+[plugin externalize-deps]
+Error: spawn EPERM
+    at ChildProcess.spawn (node:internal/child_process:487:11)
+    at spawn (node:child_process:813:9)
+    at Object.execFile (node:child_process:349:17)
+    at exec (node:child_process:236:25)
+    at optimizeSafeRealPathSync (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:2492:2)
+    at windowsSafeRealPathSync (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:2478:3)
+    at getRealPath (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:29695:36)
+    at tryResolveRealFileOrType (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:29689:9)
+    at tryCleanFsResolve (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:29438:21)
+    at tryFsResolve (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:29431:14)
+    at aggregateBindingErrorsIntoJsError (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/rolldown/dist/shared/error-D0SD8_tL.mjs:49:18)
+    at unwrapBindingResult (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/rolldown/dist/shared/error-D0SD8_tL.mjs:19:128)
+    at #build (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/rolldown/dist/shared/rolldown-CMhwwZPA.mjs:145:34)
+    at async bundleConfigFile (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:38209:12)
+    at async bundleAndLoadConfigFile (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:38105:18)
+    at async loadConfigFromFile (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:38066:42)
+    at async resolveConfig (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:37668:22)
+    at async _createServer (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vite/dist/node/chunks/node.js:24801:65)
+    at async createViteServer (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vitest/dist/chunks/cli-api.B0Pz1_R7.js:8902:17)
+    at async createVitest (file:///D:/PycharmProjects/Holiday-Booking/frontend/node_modules/vitest/dist/chunks/cli-api.B0Pz1_R7.js:14288:18) {
+  errors: [Getter/Setter]
+}
+
+
+

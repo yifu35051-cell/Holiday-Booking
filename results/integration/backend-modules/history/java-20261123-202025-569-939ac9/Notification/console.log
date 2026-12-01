@@ -1,0 +1,210 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< com.holidaybooking:backend >---------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ backend ---
+[INFO] Copying 2 resources from src\main\resources to target\test-runs\java-20261123-202025-569-939ac9\classes
+[INFO] Copying 7 resources from src\main\resources to target\test-runs\java-20261123-202025-569-939ac9\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ backend ---
+[INFO] Copying 2 resources from src\test\resources to target\test-runs\java-20261123-202025-569-939ac9\test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[WARNING] System property [test.results.directory] overwritten by user properties from Maven session
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.holidaybooking.backend.notification.NotificationDeliveryTest
+20:29:19.585 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.holidaybooking.backend.support.MySqlTestSupport]: MySqlTestSupport does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+20:29:19.771 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.holidaybooking.backend.BackendApplication for test class com.holidaybooking.backend.notification.NotificationDeliveryTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-11-23T20:29:20.416+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.images.PullPolicy     : Image pull policy will be performed by: DefaultPullPolicy()
+2026-11-23T20:29:20.420+08:00  INFO 22000 --- [holiday-booking] [           main] o.t.utility.ImageNameSubstitutor         : Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+2026-11-23T20:29:20.433+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.DockerClientFactory   : Testcontainers version: 2.0.5
+2026-11-23T20:29:20.975+08:00  INFO 22000 --- [holiday-booking] [           main] o.t.d.DockerClientProviderStrategy       : Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+2026-11-23T20:29:22.278+08:00  INFO 22000 --- [holiday-booking] [           main] o.t.d.DockerClientProviderStrategy       : Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+2026-11-23T20:29:22.283+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.DockerClientFactory   : Docker host IP address is localhost
+2026-11-23T20:29:22.370+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.DockerClientFactory   : Connected to docker: 
+  Server Version: 28.4.0
+  API Version: 1.51
+  Operating System: Docker Desktop (containerized)
+  Total Memory: 7780 MB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+2026-11-23T20:29:22.767+08:00  INFO 22000 --- [holiday-booking] [           main] tc.testcontainers/ryuk:0.14.0            : Creating container for image: testcontainers/ryuk:0.14.0
+2026-11-23T20:29:23.122+08:00  INFO 22000 --- [holiday-booking] [           main] o.t.utility.RegistryAuthLocator          : Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+2026-11-23T20:29:23.725+08:00  INFO 22000 --- [holiday-booking] [           main] tc.testcontainers/ryuk:0.14.0            : Container testcontainers/ryuk:0.14.0 is starting: 8a7714d3c4145396c9bf1c1330a5613073edf2e6e52720969248ade1d1681031
+2026-11-23T20:29:24.935+08:00  INFO 22000 --- [holiday-booking] [           main] tc.testcontainers/ryuk:0.14.0            : Container testcontainers/ryuk:0.14.0 started in PT2.1685852S
+2026-11-23T20:29:24.947+08:00  INFO 22000 --- [holiday-booking] [           main] o.t.utility.RyukResourceReaper           : Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+2026-11-23T20:29:24.949+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.DockerClientFactory   : Checking the system...
+2026-11-23T20:29:24.950+08:00  INFO 22000 --- [holiday-booking] [           main] org.testcontainers.DockerClientFactory   : ✔︎ Docker server version should be at least 1.6.0
+2026-11-23T20:29:24.951+08:00  INFO 22000 --- [holiday-booking] [           main] tc.mysql:8.4                             : Creating container for image: mysql:8.4
+2026-11-23T20:29:25.071+08:00  INFO 22000 --- [holiday-booking] [           main] tc.mysql:8.4                             : Container mysql:8.4 is starting: a9245fe47f56cad019846dab1bf86ba016dc8fffb91ba950ec1081bf7b6a3e00
+2026-11-23T20:29:25.537+08:00  INFO 22000 --- [holiday-booking] [           main] tc.mysql:8.4                             : Waiting for database connection to become available at jdbc:mysql://localhost:63558/holiday_booking_test?forceConnectionTimeZoneToSession=true&connectionTimeZone=UTC using query 'SELECT 1'
+2026-11-23T20:29:37.825+08:00  INFO 22000 --- [holiday-booking] [           main] tc.mysql:8.4                             : Container mysql:8.4 started in PT12.8739049S
+2026-11-23T20:29:37.828+08:00  INFO 22000 --- [holiday-booking] [           main] tc.mysql:8.4                             : Container is started (JDBC URL: jdbc:mysql://localhost:63558/holiday_booking_test?forceConnectionTimeZoneToSession=true&connectionTimeZone=UTC)
+2026-11-23T20:29:37.853+08:00  INFO 22000 --- [holiday-booking] [           main] c.h.b.n.NotificationDeliveryTest         : Starting NotificationDeliveryTest using Java 21.0.8 with PID 22000 (started by 38841 in D:\PycharmProjects\Holiday-Booking\backend)
+2026-11-23T20:29:37.859+08:00  INFO 22000 --- [holiday-booking] [           main] c.h.b.n.NotificationDeliveryTest         : The following 1 profile is active: "test"
+2026-11-23T20:29:40.807+08:00  INFO 22000 --- [holiday-booking] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-23T20:29:40.925+08:00  INFO 22000 --- [holiday-booking] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 96 ms. Found 0 JPA repository interfaces.
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\38841\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.11\byte-buddy-agent-1.18.11.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-11-23T20:29:45.083+08:00  INFO 22000 --- [holiday-booking] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-23T20:29:45.979+08:00  INFO 22000 --- [holiday-booking] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@4628f386
+2026-11-23T20:29:45.988+08:00  INFO 22000 --- [holiday-booking] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-23T20:29:46.138+08:00  INFO 22000 --- [holiday-booking] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://localhost:63558/holiday_booking_test?forceConnectionTimeZoneToSession=true&connectionTimeZone=UTC (MySQL 8.4)
+2026-11-23T20:29:47.771+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table `holiday_booking_test`.`flyway_schema_history` does not exist yet
+2026-11-23T20:29:47.780+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 6 migrations (execution time 00:00.062s)
+2026-11-23T20:29:47.833+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table `holiday_booking_test`.`flyway_schema_history` ...
+2026-11-23T20:29:48.073+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `holiday_booking_test`: << Empty Schema >>
+2026-11-23T20:29:48.155+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "1 - booking schema"
+2026-11-23T20:29:49.398+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "2 - spring session"
+2026-11-23T20:29:49.619+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "3 - booking changes and refunds"
+2026-11-23T20:29:50.463+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "4 - user mailboxes"
+2026-11-23T20:29:50.950+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "5 - sandbox wallet"
+2026-11-23T20:29:51.279+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `holiday_booking_test` to version "6 - sandbox events and recovery"
+2026-11-23T20:29:51.832+08:00  INFO 22000 --- [holiday-booking] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 6 migrations to schema `holiday_booking_test`, now at version v6 (execution time 00:03.221s)
+2026-11-23T20:29:52.547+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-11-23T20:29:52.860+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-11-23T20:29:53.628+08:00  INFO 22000 --- [holiday-booking] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-23T20:29:53.810+08:00  WARN 22000 --- [holiday-booking] [           main] org.hibernate.orm.deprecation            : HHH90000025: MySQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-11-23T20:29:53.858+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:63558/holiday_booking_test?forceConnectionTimeZoneToSession=true&connectionTimeZone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.4.13
+	Default catalog/schema: holiday_booking_test/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-23T20:29:53.914+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.358+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.359+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.365+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.369+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.374+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.374+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.374+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.374+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.374+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.376+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.379+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.379+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.380+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.380+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.381+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.381+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.383+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.384+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.384+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.385+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.385+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.386+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.386+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.386+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.387+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.387+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.388+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.389+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:54.440+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.incubating             : HHH90006001: Setting 'hibernate.type.preferred_instant_jdbc_type' is still incubating (see Javadoc of corresponding member of 'org.hibernate.cfg.AvailableSettings')
+2026-11-23T20:29:56.052+08:00  INFO 22000 --- [holiday-booking] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-23T20:29:56.142+08:00  INFO 22000 --- [holiday-booking] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-23T20:29:57.723+08:00  INFO 22000 --- [holiday-booking] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name accountUserDetailsService
+2026-11-23T20:30:01.350+08:00  INFO 22000 --- [holiday-booking] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 3 endpoints beneath base path '/actuator'
+2026-11-23T20:30:01.543+08:00  INFO 22000 --- [holiday-booking] [           main] c.h.b.n.NotificationDeliveryTest         : Started NotificationDeliveryTest in 41.575 seconds (process running for 43.457)
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#missedRemindersAreSkippedButExactDueTimeRemainsEligible
+输入: reminderDays=[3,1]；入住2026-11-10；分别在11月9日09:00与09:00:01北京时间创建提醒
+预期: 09:00时D3=SKIPPED且D1=READY；09:00:01时两项提醒均SKIPPED；确认邮件仍READY
+实际: 实际断言值: [REMINDER_D1|READY, REMINDER_D3|SKIPPED]
+实际断言值: [REMINDER_D1|SKIPPED, REMINDER_D3|SKIPPED]
+实际断言值: READY
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#retriesUseBoundedBackoffAndStopAfterFourAttempts
+输入: 发送器连续RETRY；推进1、5、30分钟
+预期: 立即重复调度不重发；总4次后FAILED
+实际: 实际断言值: RETRY
+实际断言值: FAILED
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#dailyQuotaDefersDeliveryWithoutConsumingAnAttempt
+输入: 当天发送配额已使用50次，再调度一个待发送确认任务
+预期: 任务保持READY且attempts=0；不调用发送器；后台列表可查该任务
+实际: 实际断言值: READY
+实际断言值: 0
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#reminderIsSkippedAfterArrivalInsteadOfSendingStaleMail
+输入: 确认邮件已发送，时钟推进20天到入住之后
+预期: D1为SKIPPED，不调用发送器
+实际: 实际断言值: SKIPPED
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#schedulesDistinctD3AndD1AtHotelLocalTime
+输入: reminderDays=[3,1,3]；入住2026-11-10；创建时间2026-10-22T00:00:00Z
+预期: 只生成CONFIRMATION、REMINDER_D3、REMINDER_D1各一项；提醒分别在11月7日和9日北京时间09:00
+实际: 实际断言值: [CONFIRMATION|2026-10-22T00:00:00Z|READY, REMINDER_D3|2026-11-07T01:00:00Z|READY, REMINDER_D1|2026-11-09T01:00:00Z|READY]
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#expiredWorkerLeaseIsNotAutomaticallyResent
+输入: 任务SENDING且租约已过期
+预期: 转UNKNOWN，不调用发送器
+实际: 实际断言值: UNKNOWN
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#sameDayArrivalSkipsPriorDayReminder
+输入: 酒店入住当天08:00，为已存在的预订版本重新生成通知任务（先清理本用例任务）
+预期: 确认任务READY，D1提醒SKIPPED，不补发前一天提醒
+实际: 实际断言值: SKIPPED
+实际断言值: READY
+
+
+[CASE PASSED] com.holidaybooking.backend.notification.NotificationDeliveryTest#uncertainDeliveryRequiresExplicitAcknowledgementBeforeRetry
+输入: 发送结果UNKNOWN，推进1小时，人工分别不确认/确认重试
+预期: UNKNOWN不自动重发；未确认重试拒绝；确认重试后可SENT
+实际: 实际断言值: UNKNOWN
+实际异常: DomainException: 仅失败任务可重试；未知状态需要明确确认重复发送风险
+业务错误码: NOT_RETRYABLE
+实际断言值: SENT
+
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 50.97 s -- in com.holidaybooking.backend.notification.NotificationDeliveryTest
+测试报告: D:\PycharmProjects\Holiday-Booking\results\java-20261123-202025-569-939ac9\Notification\20261123-202918-995-unit-7ae49877\summary.md
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:02 min
+[INFO] Finished at: 2026-11-23T20:30:11+08:00
+[INFO] ------------------------------------------------------------------------

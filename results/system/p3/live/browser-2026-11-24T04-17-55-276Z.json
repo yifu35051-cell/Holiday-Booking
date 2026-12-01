@@ -1,0 +1,7 @@
+[
+  {
+    "case": "Browser setup",
+    "result": "BLOCKED",
+    "error": "spawn EPERM"
+  }
+]

@@ -1,0 +1,12 @@
+{
+    "idempotencyKey":  "6d450c50-e9e5-4a31-880f-72a135e1a7b1",
+    "path":  "/api/v1/bookings",
+    "method":  "POST",
+    "quote":  {
+                  "id":  "5",
+                  "amount":  "328.00",
+                  "roomTypeId":  "1",
+                  "checkIn":  "2026-12-09",
+                  "checkOut":  "2026-12-10"
+              }
+}

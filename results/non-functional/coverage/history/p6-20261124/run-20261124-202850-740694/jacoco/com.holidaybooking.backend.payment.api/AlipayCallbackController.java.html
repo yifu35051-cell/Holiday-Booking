@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlipayCallbackController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.api</a> &gt; <span class="el_source">AlipayCallbackController.java</span></div><h1>AlipayCallbackController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.api;
+
+import com.holidaybooking.backend.payment.application.PaymentService;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import java.util.HashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.*;
+
+/** 接收表单回调并拒绝重复参数；验签与业务核验由支付应用服务及渠道适配器完成。 */
+@RestController
+@RequestMapping(&quot;/api/v1/payment-callbacks&quot;)
+@RequiredArgsConstructor
+public class AlipayCallbackController {
+    private final PaymentService payments;
+
+    @PostMapping(
+            value = &quot;/alipay&quot;,
+            consumes = &quot;application/x-www-form-urlencoded&quot;,
+            produces = &quot;text/plain&quot;)
+    public String callback(@RequestParam MultiValueMap&lt;String, String&gt; parameters) {
+<span class="nc" id="L22">        var values = new HashMap&lt;String, String&gt;();</span>
+<span class="nc" id="L23">        parameters.forEach(</span>
+                (key, list) -&gt; {
+<span class="nc bnc" id="L25" title="All 2 branches missed.">                    if (list.size() != 1) {</span>
+<span class="nc" id="L26">                        throw DomainException.invalid(&quot;DUPLICATE_PARAMETER&quot;, &quot;回调参数不能重复&quot;);</span>
+                    }
+<span class="nc" id="L28">                    values.put(key, list.getFirst());</span>
+<span class="nc" id="L29">                });</span>
+<span class="nc" id="L30">        payments.callback(values);</span>
+<span class="nc" id="L31">        return &quot;success&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

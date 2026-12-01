@@ -1,0 +1,70 @@
+{
+  "case": "NF-03 backup restore",
+  "status": "PASS",
+  "database_version": "8.4.13",
+  "utc": "2026-11-24T08:03:21.136874+00:00",
+  "scope": "Fresh schema on the isolated test MySQL server",
+  "source": "holiday_booking_perf_c16b0e82",
+  "restored_schema": "holiday_booking_restore_7f1786e9",
+  "archive_bytes": 5536022,
+  "sha256": "67968cd435a5c96f38901b92647a1a5adb859063d049d1d664951426d0f4a9ab",
+  "backup_seconds": 1.809,
+  "restore_seconds": 7.517,
+  "counts_key": [
+    "room",
+    "booking",
+    "room_night",
+    "booking_revision",
+    "customer"
+  ],
+  "before": {
+    "counts": [
+      "100\t10000\t10000\t10000\t50"
+    ],
+    "migrations": [
+      "1\t1\t685683259\t1",
+      "2\t2\t728193696\t1",
+      "3\t3\t-1713336523\t1",
+      "4\t4\t-630445618\t1",
+      "5\t5\t1311387541\t1",
+      "6\t6\t1019572114\t1"
+    ],
+    "booking_sample": [
+      "1\tCONFIRMED\t2026-12-08\t320.00\tP5-1",
+      "5000\tCONFIRMED\t2026-10-04\t320.00\tP5-100",
+      "9999\tCONFIRMED\t2026-08-15\t320.00\tP5-99",
+      "10000\tCONFIRMED\t2026-08-15\t320.00\tP5-100"
+    ],
+    "foreign_keys": [
+      "49"
+    ],
+    "orphan_bookings": [
+      "0"
+    ]
+  },
+  "after": {
+    "counts": [
+      "100\t10000\t10000\t10000\t50"
+    ],
+    "migrations": [
+      "1\t1\t685683259\t1",
+      "2\t2\t728193696\t1",
+      "3\t3\t-1713336523\t1",
+      "4\t4\t-630445618\t1",
+      "5\t5\t1311387541\t1",
+      "6\t6\t1019572114\t1"
+    ],
+    "booking_sample": [
+      "1\tCONFIRMED\t2026-12-08\t320.00\tP5-1",
+      "5000\tCONFIRMED\t2026-10-04\t320.00\tP5-100",
+      "9999\tCONFIRMED\t2026-08-15\t320.00\tP5-99",
+      "10000\tCONFIRMED\t2026-08-15\t320.00\tP5-100"
+    ],
+    "foreign_keys": [
+      "49"
+    ],
+    "orphan_bookings": [
+      "0"
+    ]
+  }
+}

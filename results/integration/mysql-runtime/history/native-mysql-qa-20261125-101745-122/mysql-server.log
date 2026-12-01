@@ -1,0 +1,6 @@
+2026-11-25T02:17:57.530055Z 0 [System] [MY-010116] [Server] D:\MySQL\MySQL Server 8.0\bin\mysqld.exe (mysqld 8.0.42) starting as process 21048
+2026-11-25T02:17:57.599474Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-11-25T02:17:58.078603Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-11-25T02:17:58.497900Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-11-25T02:17:58.502133Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-11-25T02:17:58.580685Z 0 [System] [MY-010931] [Server] D:\MySQL\MySQL Server 8.0\bin\mysqld.exe: ready for connections. Version: '8.0.42'  socket: ''  port: 13307  MySQL Community Server - GPL.

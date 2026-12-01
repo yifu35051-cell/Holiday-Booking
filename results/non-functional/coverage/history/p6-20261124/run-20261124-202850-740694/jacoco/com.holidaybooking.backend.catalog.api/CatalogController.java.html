@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CatalogController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.catalog.api</a> &gt; <span class="el_source">CatalogController.java</span></div><h1>CatalogController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.catalog.api;
+
+import com.holidaybooking.backend.booking.domain.Stay;
+import com.holidaybooking.backend.catalog.application.CatalogService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import java.time.LocalDate;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+/** 公开客房查询接口；可用性仅供展示，创建预订时仍需在事务内重新核验。 */
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+@RequiredArgsConstructor
+public class CatalogController {
+    private final CatalogService catalog;
+
+    @GetMapping(&quot;/room-types&quot;)
+    public ApiResponse&lt;List&lt;CatalogService.TypeView&gt;&gt; types() {
+<span class="fc" id="L20">        return ApiResponse.of(catalog.types(false));</span>
+    }
+
+    @GetMapping(&quot;/room-types/{id}&quot;)
+    public ApiResponse&lt;CatalogService.TypeView&gt; detail(@PathVariable long id) {
+<span class="nc" id="L25">        return ApiResponse.of(catalog.detail(id));</span>
+    }
+
+    @GetMapping(&quot;/availability&quot;)
+    public ApiResponse&lt;List&lt;CatalogService.Availability&gt;&gt; availability(
+            @RequestParam LocalDate checkIn,
+            @RequestParam LocalDate checkOut,
+            @RequestParam(defaultValue = &quot;1&quot;) int guestsPerRoom,
+            @RequestParam(defaultValue = &quot;1&quot;) int rooms) {
+<span class="nc" id="L34">        return ApiResponse.of(</span>
+<span class="nc" id="L35">                catalog.availability(new Stay(checkIn, checkOut), guestsPerRoom, rooms));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

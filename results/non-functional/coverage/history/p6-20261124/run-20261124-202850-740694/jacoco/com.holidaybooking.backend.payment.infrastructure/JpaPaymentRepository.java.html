@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JpaPaymentRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">JpaPaymentRepository.java</span></div><h1>JpaPaymentRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.holidaybooking.backend.payment.domain.*;
+import com.holidaybooking.backend.shared.domain.DomainException;
+import com.holidaybooking.backend.shared.infrastructure.JdbcRows;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 支付持久化适配器。保存异常入账证据，支持后台人工复核与审计。 */
+@Repository
+@RequiredArgsConstructor
+public class JpaPaymentRepository implements PaymentRepository {
+    @PersistenceContext private EntityManager entityManager;
+    private final JdbcClient jdbc;
+
+    public PaymentOrder order(long id) {
+<span class="fc" id="L22">        var payment = entityManager.find(PaymentOrder.class, id);</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        if (payment == null) {</span>
+<span class="nc" id="L24">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L26">        return payment;</span>
+    }
+
+    public PaymentOrder save(PaymentOrder payment) {
+<span class="fc" id="L30">        entityManager.persist(payment);</span>
+<span class="fc" id="L31">        entityManager.flush();</span>
+<span class="fc" id="L32">        return payment;</span>
+    }
+
+    public PaymentOrder forBooking(long id) {
+<span class="fc" id="L36">        return entityManager</span>
+<span class="fc" id="L37">                .createQuery(&quot;from PaymentOrder where bookingId=:id&quot;, PaymentOrder.class)</span>
+<span class="fc" id="L38">                .setParameter(&quot;id&quot;, id)</span>
+<span class="fc" id="L39">                .getSingleResult();</span>
+    }
+
+    public PaymentOrder forPurchase(long id) {
+<span class="fc" id="L43">        return entityManager</span>
+<span class="fc" id="L44">                .createQuery(&quot;from PaymentOrder where membershipPurchaseId=:id&quot;, PaymentOrder.class)</span>
+<span class="fc" id="L45">                .setParameter(&quot;id&quot;, id)</span>
+<span class="fc" id="L46">                .getSingleResult();</span>
+    }
+
+    public PaymentAttempt attempt(long id) {
+<span class="fc" id="L50">        var payment = entityManager.find(PaymentAttempt.class, id);</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (payment == null) {</span>
+<span class="nc" id="L52">            throw DomainException.missing();</span>
+        }
+<span class="fc" id="L54">        return payment;</span>
+    }
+
+    public PaymentAttempt byOutTradeNo(String no) {
+<span class="fc" id="L58">        return entityManager</span>
+<span class="fc" id="L59">                .createQuery(&quot;from PaymentAttempt where outTradeNo=:no&quot;, PaymentAttempt.class)</span>
+<span class="fc" id="L60">                .setParameter(&quot;no&quot;, no)</span>
+<span class="fc" id="L61">                .getResultStream()</span>
+<span class="fc" id="L62">                .findFirst()</span>
+<span class="fc" id="L63">                .orElseThrow(DomainException::missing);</span>
+    }
+
+    public PaymentAttempt save(PaymentAttempt payment) {
+<span class="fc" id="L67">        entityManager.persist(payment);</span>
+<span class="fc" id="L68">        entityManager.flush();</span>
+<span class="fc" id="L69">        return payment;</span>
+    }
+
+    public List&lt;PaymentAttempt&gt; attempts(long order) {
+<span class="fc" id="L73">        return entityManager</span>
+<span class="fc" id="L74">                .createQuery(</span>
+                        &quot;from PaymentAttempt where paymentOrderId=:id order by id desc&quot;,
+                        PaymentAttempt.class)
+<span class="fc" id="L77">                .setParameter(&quot;id&quot;, order)</span>
+<span class="fc" id="L78">                .getResultList();</span>
+    }
+
+    public List&lt;Long&gt; pendingOrders(long afterId, int limit) {
+<span class="nc" id="L82">        return entityManager</span>
+<span class="nc" id="L83">                .createQuery(</span>
+                        &quot;select id from PaymentOrder where status=:status and id&gt;:after order by&quot;
+                                + &quot; id&quot;,
+                        Long.class)
+<span class="nc" id="L87">                .setParameter(&quot;status&quot;, PaymentOrder.Status.PENDING)</span>
+<span class="nc" id="L88">                .setParameter(&quot;after&quot;, afterId)</span>
+<span class="nc" id="L89">                .setMaxResults(limit)</span>
+<span class="nc" id="L90">                .getResultList();</span>
+    }
+
+    public void exception(
+            long order, long attempt, String reason, PaymentGateway.Result received, Instant now) {
+<span class="fc" id="L95">        if (jdbc.sql(&quot;select count(*) from payment_exception where attempt_id=?&quot;)</span>
+<span class="fc" id="L96">                        .param(attempt)</span>
+<span class="fc" id="L97">                        .query(Long.class)</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">                        .single()</span>
+                == 0) {
+<span class="fc" id="L100">            jdbc.sql(</span>
+                            &quot;insert into&quot;
+                                    + &quot; payment_exception(payment_order_id,attempt_id,reason,received_amount,status,created_at)&quot;
+                                    + &quot; values(?,?,?,?,'OPEN',?)&quot;)
+<span class="fc" id="L104">                    .params(order, attempt, reason, received.amount(), JdbcTime.write(now))</span>
+<span class="fc" id="L105">                    .update();</span>
+        }
+<span class="fc" id="L107">    }</span>
+
+    public List&lt;Map&lt;String, Object&gt;&gt; exceptions(int offset, int size) {
+<span class="fc" id="L110">        return jdbc</span>
+<span class="fc" id="L111">                .sql(&quot;select * from payment_exception order by id desc limit ? offset ?&quot;)</span>
+<span class="fc" id="L112">                .params(size, offset)</span>
+<span class="fc" id="L113">                .query()</span>
+<span class="fc" id="L114">                .listOfRows()</span>
+<span class="fc" id="L115">                .stream()</span>
+<span class="fc" id="L116">                .map(JdbcRows::publicValues)</span>
+<span class="fc" id="L117">                .toList();</span>
+    }
+
+    public void resolveException(long id, long actor, String note, Instant now) {
+<span class="fc" id="L121">        int changed =</span>
+<span class="fc" id="L122">                jdbc.sql(</span>
+                                &quot;update payment_exception set status='REVIEWED', reviewed_by=?,&quot;
+                                        + &quot; review_note=?, reviewed_at=? where id=? and status='OPEN'&quot;)
+<span class="fc" id="L125">                        .params(actor, note, JdbcTime.write(now), id)</span>
+<span class="fc" id="L126">                        .update();</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        if (changed == 0) {</span>
+<span class="nc" id="L128">            throw DomainException.conflict(&quot;EXCEPTION_STATE&quot;, &quot;异常不存在或已经处理&quot;);</span>
+        }
+<span class="fc" id="L130">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

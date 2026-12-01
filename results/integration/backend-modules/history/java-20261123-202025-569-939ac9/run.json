@@ -1,0 +1,128 @@
+﻿[
+    {
+        "module":  "Shared",
+        "mavenExitCode":  0,
+        "status":  "PASSED：5 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Shared\\console.log",
+        "counts":  {
+                       "selected":  5,
+                       "passed":  5,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Identity",
+        "mavenExitCode":  0,
+        "status":  "PASSED：8 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Identity\\console.log",
+        "counts":  {
+                       "selected":  8,
+                       "passed":  8,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Catalog",
+        "mavenExitCode":  0,
+        "status":  "PASSED：3 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Catalog\\console.log",
+        "counts":  {
+                       "selected":  3,
+                       "passed":  3,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Booking",
+        "mavenExitCode":  0,
+        "status":  "PASSED：6 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Booking\\console.log",
+        "counts":  {
+                       "selected":  6,
+                       "passed":  6,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Membership",
+        "mavenExitCode":  0,
+        "status":  "PASSED：3 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Membership\\console.log",
+        "counts":  {
+                       "selected":  3,
+                       "passed":  3,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Management",
+        "mavenExitCode":  0,
+        "status":  "PASSED：3 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Management\\console.log",
+        "counts":  {
+                       "selected":  3,
+                       "passed":  3,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Payment",
+        "mavenExitCode":  0,
+        "status":  "PASSED：12 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Payment\\console.log",
+        "counts":  {
+                       "selected":  12,
+                       "passed":  12,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Notification",
+        "mavenExitCode":  0,
+        "status":  "PASSED：8 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Notification\\console.log",
+        "counts":  {
+                       "selected":  8,
+                       "passed":  8,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    },
+    {
+        "module":  "Mail",
+        "mavenExitCode":  0,
+        "status":  "PASSED：9 项",
+        "log":  "D:\\PycharmProjects\\Holiday-Booking\\results\\java-20261123-202025-569-939ac9\\Mail\\console.log",
+        "counts":  {
+                       "selected":  9,
+                       "passed":  9,
+                       "failed":  0,
+                       "unreported":  0,
+                       "setupFailed":  0,
+                       "skippedOrAborted":  0
+                   }
+    }
+]

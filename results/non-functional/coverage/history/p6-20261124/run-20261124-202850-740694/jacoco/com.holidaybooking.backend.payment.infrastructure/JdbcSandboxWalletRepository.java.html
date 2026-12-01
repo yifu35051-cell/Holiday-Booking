@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcSandboxWalletRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">JdbcSandboxWalletRepository.java</span></div><h1>JdbcSandboxWalletRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import com.holidaybooking.backend.payment.domain.SandboxWalletRepository;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class JdbcSandboxWalletRepository implements SandboxWalletRepository {
+    private final JdbcClient jdbc;
+
+    public Optional&lt;Account&gt; find(long user) {
+<span class="fc" id="L22">        return jdbc.sql(&quot;select * from sandbox_wallet where user_id=?&quot;)</span>
+<span class="fc" id="L23">                .param(user)</span>
+<span class="fc" id="L24">                .query(</span>
+                        (rs, n) -&gt;
+<span class="fc" id="L26">                                new Account(</span>
+                                        user,
+<span class="fc" id="L28">                                        rs.getString(&quot;pin_hash&quot;),</span>
+<span class="fc" id="L29">                                        rs.getBigDecimal(&quot;balance&quot;),</span>
+<span class="fc" id="L30">                                        rs.getInt(&quot;failed_attempts&quot;),</span>
+<span class="fc" id="L31">                                        JdbcTime.read(rs, &quot;locked_until&quot;)))</span>
+<span class="fc" id="L32">                .optional();</span>
+    }
+
+    public void create(long user) {
+<span class="fc" id="L36">        jdbc.sql(&quot;insert into sandbox_wallet(user_id) values(?)&quot;).param(user).update();</span>
+<span class="fc" id="L37">    }</span>
+
+    public void setPin(long user, String hash) {
+<span class="fc" id="L40">        jdbc.sql(&quot;update sandbox_wallet set pin_hash=? where user_id=?&quot;)</span>
+<span class="fc" id="L41">                .params(hash, user)</span>
+<span class="fc" id="L42">                .update();</span>
+<span class="fc" id="L43">    }</span>
+
+    public void authentication(long user, int failures, Instant lockedUntil) {
+<span class="fc" id="L46">        jdbc.sql(&quot;update sandbox_wallet set failed_attempts=?,locked_until=? where user_id=?&quot;)</span>
+<span class="fc" id="L47">                .param(1, failures)</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                .param(2, lockedUntil == null ? null : JdbcTime.write(lockedUntil), Types.TIMESTAMP)</span>
+<span class="fc" id="L49">                .param(3, user)</span>
+<span class="fc" id="L50">                .update();</span>
+<span class="fc" id="L51">    }</span>
+
+    public Optional&lt;Entry&gt; byReference(String reference) {
+<span class="fc" id="L54">        return jdbc.sql(&quot;select * from sandbox_wallet_entry where reference_no=?&quot;)</span>
+<span class="fc" id="L55">                .param(reference)</span>
+<span class="fc" id="L56">                .query((rs, n) -&gt; entry(rs))</span>
+<span class="fc" id="L57">                .optional();</span>
+    }
+
+    public long post(long user, String kind, String reference, BigDecimal amount, Instant now) {
+        // Caller holds the user lock; balance and immutable entry commit or roll back together.
+<span class="fc" id="L62">        jdbc.sql(&quot;update sandbox_wallet set balance=balance+? where user_id=?&quot;)</span>
+<span class="fc" id="L63">                .params(amount, user)</span>
+<span class="fc" id="L64">                .update();</span>
+<span class="fc" id="L65">        jdbc.sql(</span>
+                        &quot;insert into sandbox_wallet_entry(user_id,kind,reference_no,amount,balance_after,created_at)&quot;
+                                + &quot; select user_id,?,?,?,balance,? from sandbox_wallet where user_id=?&quot;)
+<span class="fc" id="L68">                .params(kind, reference, amount, JdbcTime.write(now), user)</span>
+<span class="fc" id="L69">                .update();</span>
+<span class="fc" id="L70">        return byReference(reference).orElseThrow().id();</span>
+    }
+
+    public List&lt;Entry&gt; entries(long user, int offset, int size) {
+<span class="fc" id="L74">        return jdbc.sql(</span>
+                        &quot;select * from sandbox_wallet_entry where user_id=? order by id desc limit ? offset ?&quot;)
+<span class="fc" id="L76">                .params(user, size, offset)</span>
+<span class="fc" id="L77">                .query((rs, n) -&gt; entry(rs))</span>
+<span class="fc" id="L78">                .list();</span>
+    }
+
+    private static Entry entry(ResultSet rs) throws SQLException {
+<span class="fc" id="L82">        return new Entry(</span>
+<span class="fc" id="L83">                rs.getLong(&quot;id&quot;),</span>
+<span class="fc" id="L84">                rs.getLong(&quot;user_id&quot;),</span>
+<span class="fc" id="L85">                rs.getString(&quot;kind&quot;),</span>
+<span class="fc" id="L86">                rs.getString(&quot;reference_no&quot;),</span>
+<span class="fc" id="L87">                rs.getBigDecimal(&quot;amount&quot;),</span>
+<span class="fc" id="L88">                rs.getBigDecimal(&quot;balance_after&quot;),</span>
+<span class="fc" id="L89">                JdbcTime.read(rs, &quot;created_at&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

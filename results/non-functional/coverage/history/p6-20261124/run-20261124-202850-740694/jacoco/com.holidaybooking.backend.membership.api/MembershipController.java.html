@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MembershipController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.membership.api</a> &gt; <span class="el_source">MembershipController.java</span></div><h1>MembershipController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.membership.api;
+
+import com.holidaybooking.backend.membership.application.MembershipService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import com.holidaybooking.backend.shared.application.PageResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 会员查询与购买接口；会员身份不会授予员工或管理员权限。 */
+@RestController
+@RequestMapping(&quot;/api/v1/membership&quot;)
+@RequiredArgsConstructor
+public class MembershipController {
+    private final MembershipService memberships;
+
+<span class="nc" id="L20">    public record Purchase(@Positive long planId) {}</span>
+
+    @GetMapping(&quot;/plans&quot;)
+    public ApiResponse&lt;List&lt;MembershipService.PlanView&gt;&gt; plans() {
+<span class="nc" id="L24">        return ApiResponse.of(memberships.plans());</span>
+    }
+
+    @GetMapping(&quot;/me&quot;)
+    public ApiResponse&lt;MembershipService.MemberView&gt; me(Authentication auth) {
+<span class="nc" id="L29">        return ApiResponse.of(memberships.me(Long.parseLong(auth.getName())));</span>
+    }
+
+    @PostMapping(&quot;/purchases&quot;)
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public ApiResponse&lt;MembershipService.PurchaseView&gt; purchase(
+            Authentication auth,
+            @RequestHeader(&quot;Idempotency-Key&quot;) String key,
+            @Valid @RequestBody Purchase input) {
+<span class="nc" id="L38">        return ApiResponse.of(</span>
+<span class="nc" id="L39">                memberships.purchase(Long.parseLong(auth.getName()), input.planId(), key));</span>
+    }
+
+    @GetMapping(&quot;/purchases/{id}&quot;)
+    public ApiResponse&lt;MembershipService.PurchaseView&gt; get(
+            Authentication auth, @PathVariable long id) {
+<span class="nc" id="L45">        return ApiResponse.of(memberships.purchase(Long.parseLong(auth.getName()), id));</span>
+    }
+
+    @GetMapping(&quot;/purchases&quot;)
+    public ApiResponse&lt;PageResult&lt;MembershipService.PurchaseView&gt;&gt; purchases(
+            Authentication auth,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="nc" id="L53">        return ApiResponse.of(memberships.purchases(Long.parseLong(auth.getName()), page, size));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

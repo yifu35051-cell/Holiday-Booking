@@ -1,0 +1,5 @@
+{
+  "database": "existing native MySQL, isolated loopback instance",
+  "status": "BLOCKED",
+  "reason": "[WinError 10048] \u901a\u5e38\u6bcf\u4e2a\u5957\u63a5\u5b57\u5730\u5740(\u534f\u8bae/\u7f51\u7edc\u5730\u5740/\u7aef\u53e3)\u53ea\u5141\u8bb8\u4f7f\u7528\u4e00\u6b21\u3002"
+}

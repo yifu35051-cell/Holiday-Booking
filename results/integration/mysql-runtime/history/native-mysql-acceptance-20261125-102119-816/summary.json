@@ -1,0 +1,6 @@
+{
+  "database": "existing native MySQL, isolated loopback instance",
+  "status": "PASS",
+  "version": "8.0.42",
+  "suite": "results\\remaining-backend-20261125-102133-199-MySql"
+}

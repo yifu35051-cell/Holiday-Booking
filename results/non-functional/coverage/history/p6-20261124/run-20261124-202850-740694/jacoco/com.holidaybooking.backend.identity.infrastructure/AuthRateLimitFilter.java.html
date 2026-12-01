@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthRateLimitFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.identity.infrastructure</a> &gt; <span class="el_source">AuthRateLimitFilter.java</span></div><h1>AuthRateLimitFilter.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.identity.infrastructure;
+
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/** Bounded, single-instance throttle. A production reverse proxy can add a shared limit later. */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
+<span class="fc" id="L15">public class AuthRateLimitFilter extends OncePerRequestFilter {</span>
+    @org.springframework.beans.factory.annotation.Value(&quot;${booking.trusted-edge-secret:}&quot;)
+    private String trustedEdgeSecret;
+
+<span class="fc" id="L19">    private record Window(long minute, int count) {}</span>
+
+<span class="fc" id="L21">    private final ConcurrentHashMap&lt;String, Window&gt; windows = new ConcurrentHashMap&lt;&gt;();</span>
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        return !&quot;POST&quot;.equals(request.getMethod())</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">                || !(request.getRequestURI().equals(&quot;/api/v1/auth/login&quot;)</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">                        || request.getRequestURI().equals(&quot;/api/v1/auth/register&quot;));</span>
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+<span class="fc" id="L34">        long minute = System.currentTimeMillis() / 60000;</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        if (windows.size() &gt; 5000) {</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">            windows.entrySet().removeIf(e -&gt; e.getValue().minute() &lt; minute);</span>
+        }
+<span class="fc" id="L38">        String address =</span>
+<span class="fc" id="L39">                request.getRemoteAddr(); // Never trust an arbitrary X-Forwarded-For header.</span>
+<span class="fc" id="L40">        String edge = request.getHeader(&quot;X-Holiday-Edge&quot;);</span>
+<span class="fc" id="L41">        String client = request.getHeader(&quot;X-Holiday-Client&quot;);</span>
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        if (trustedEdgeSecret != null</span>
+<span class="pc bpc" id="L43" title="3 of 4 branches missed.">                &amp;&amp; trustedEdgeSecret.length() &gt;= 32</span>
+                &amp;&amp; edge != null
+<span class="nc bnc" id="L45" title="All 4 branches missed.">                &amp;&amp; java.security.MessageDigest.isEqual(</span>
+<span class="nc" id="L46">                        trustedEdgeSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8),</span>
+<span class="nc" id="L47">                        edge.getBytes(java.nio.charset.StandardCharsets.UTF_8))</span>
+                &amp;&amp; client != null
+<span class="nc bnc" id="L49" title="All 2 branches missed.">                &amp;&amp; client.length() &lt;= 45</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">                &amp;&amp; client.matches(&quot;[0-9a-fA-F:.]+&quot;)) address = client;</span>
+<span class="pc bpc" id="L51" title="3 of 4 branches missed.">        if (windows.size() &gt; 5000 &amp;&amp; !windows.containsKey(address)) {</span>
+<span class="nc" id="L52">            reject(response);</span>
+<span class="nc" id="L53">            return;</span>
+        }
+<span class="fc" id="L55">        var window =</span>
+<span class="fc" id="L56">                windows.compute(</span>
+                        address,
+                        (key, old) -&gt;
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">                                old == null || old.minute() != minute</span>
+<span class="fc" id="L60">                                        ? new Window(minute, 1)</span>
+<span class="fc" id="L61">                                        : new Window(minute, old.count() + 1));</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (window.count() &gt; 20) {</span>
+<span class="nc" id="L63">            reject(response);</span>
+<span class="nc" id="L64">            return;</span>
+        }
+<span class="fc" id="L66">        chain.doFilter(request, response);</span>
+<span class="fc" id="L67">    }</span>
+
+    private static void reject(HttpServletResponse response) throws IOException {
+<span class="nc" id="L70">        response.setStatus(429);</span>
+<span class="nc" id="L71">        response.setHeader(&quot;Retry-After&quot;, &quot;60&quot;);</span>
+<span class="nc" id="L72">        response.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="nc" id="L73">        response.setHeader(</span>
+<span class="nc" id="L74">                &quot;X-Trace-Id&quot;, java.util.Objects.toString(org.slf4j.MDC.get(&quot;traceId&quot;), &quot;&quot;));</span>
+<span class="nc" id="L75">        response.getWriter()</span>
+<span class="nc" id="L76">                .write(</span>
+                        &quot;{\&quot;code\&quot;:\&quot;RATE_LIMITED\&quot;,\&quot;message\&quot;:\&quot;操作过于频繁，请稍后重试\&quot;,\&quot;traceId\&quot;:\&quot;&quot;
+<span class="nc" id="L78">                                + org.slf4j.MDC.get(&quot;traceId&quot;)</span>
+                                + &quot;\&quot;}&quot;);
+<span class="nc" id="L80">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

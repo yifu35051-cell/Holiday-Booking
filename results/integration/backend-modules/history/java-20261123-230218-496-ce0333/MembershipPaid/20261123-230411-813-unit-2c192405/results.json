@@ -1,0 +1,20 @@
+{
+  "cases" : [ {
+    "testClass" : "com.holidaybooking.backend.membership.MembershipLifecycleTest",
+    "method" : "membershipExpiryInvalidatesAnOtherwiseUnexpiredQuote",
+    "input" : "已激活会员5分钟后到期，报价后推进6分钟",
+    "expected" : "报价虽未过期，但会员权益变化导致下单被拒绝",
+    "status" : "PASSED",
+    "actual" : [ "实际异常: DomainException: 会员权益已变化，请重新报价", "业务错误码: MEMBERSHIP_CHANGED" ],
+    "reason" : ""
+  }, {
+    "testClass" : "com.holidaybooking.backend.membership.MembershipLifecycleTest",
+    "method" : "paidMembershipActivatesOnceAndRenewalKeepsOriginalPlan",
+    "input" : "购买默认199元会员并重复模拟回调，再按新方案发起续费",
+    "expected" : "初始未激活；重复回调不延长；有效会员仍199元/0.9/365天；续期365天；两晚折后180.10",
+    "status" : "PASSED",
+    "actual" : [ "实际断言值: false", "实际断言值: false", "实际断言值: 2027-10-22T00:00:00Z", "实际断言值: 199.00", "实际断言值: 0.9000", "实际断言值: 2028-10-21T00:00:00Z", "实际断言值: 180.10" ],
+    "reason" : ""
+  } ],
+  "startedAt" : "2026-11-23T15:04:11.791176700Z"
+}

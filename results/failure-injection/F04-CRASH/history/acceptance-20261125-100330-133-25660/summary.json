@@ -1,0 +1,11 @@
+{
+    "caseId":  "F04-CRASH",
+    "status":  "BLOCKED",
+    "message":  "无法将“System.Object[]”转换为参数“FilePath”所需的类型“System.String”。不支持所指定的方法。",
+    "project":  "hb-acceptance-20261125-100330-133-25660",
+    "version":  "local-v1",
+    "startedUtc":  "2026-11-25T02:03:30.1435819Z",
+    "finishedUtc":  "2026-11-25T02:05:00.3791983Z",
+    "executor":  "38841",
+    "portal":  "http://localhost:28091/login/customer"
+}

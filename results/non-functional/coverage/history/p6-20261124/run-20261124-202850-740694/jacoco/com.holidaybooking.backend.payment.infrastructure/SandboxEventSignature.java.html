@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SandboxEventSignature.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.infrastructure</a> &gt; <span class="el_source">SandboxEventSignature.java</span></div><h1>SandboxEventSignature.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.infrastructure;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Clock;
+import java.util.HexFormat;
+import java.util.regex.Pattern;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/** HMAC binds the exact callback bytes to a timestamp; only backend workers have this key. */
+@Component
+@ConditionalOnProperty(name = &quot;booking.payment-mode&quot;, havingValue = &quot;wiremock&quot;)
+public class SandboxEventSignature
+        implements com.holidaybooking.backend.payment.domain.SandboxCallbackAuthenticator {
+<span class="fc" id="L21">    private static final Pattern TIMESTAMP = Pattern.compile(&quot;[0-9]{1,19}&quot;);</span>
+<span class="fc" id="L22">    private static final Pattern SIGNATURE = Pattern.compile(&quot;[0-9a-fA-F]{64}&quot;);</span>
+    private final byte[] key;
+    private final byte[] previousKey;
+    private final Clock clock;
+
+    public SandboxEventSignature(
+            @Value(&quot;${booking.wiremock.callback-secret}&quot;) String secret,
+            @Value(&quot;${booking.wiremock.callback-previous-secret:}&quot;) String previousSecret,
+<span class="fc" id="L30">            Clock clock) {</span>
+<span class="fc" id="L31">        key = loadKey(secret);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        previousKey = previousSecret.isEmpty() ? null : loadKey(previousSecret);</span>
+<span class="pc bpc" id="L33" title="1 of 4 branches missed.">        if (previousKey != null &amp;&amp; MessageDigest.isEqual(key, previousKey)) {</span>
+<span class="nc" id="L34">            throw new IllegalArgumentException(&quot;Callback rotation requires two distinct keys&quot;);</span>
+        }
+<span class="fc" id="L36">        this.clock = clock;</span>
+<span class="fc" id="L37">    }</span>
+
+    private static byte[] loadKey(String secret) {
+<span class="pc bpc" id="L40" title="2 of 4 branches missed.">        if (secret.length() &lt; 32 || secret.startsWith(&quot;REPLACE_&quot;))</span>
+<span class="nc" id="L41">            throw new IllegalArgumentException(</span>
+                    &quot;WIREMOCK_CALLBACK_SECRET needs at least 32 random characters&quot;);
+<span class="fc" id="L43">        return secret.getBytes(StandardCharsets.UTF_8);</span>
+    }
+
+    public String sign(String timestamp, byte[] body) {
+<span class="fc" id="L47">        return HexFormat.of().formatHex(mac(key, timestamp, body));</span>
+    }
+
+    private static byte[] mac(byte[] key, String timestamp, byte[] body) {
+        try {
+<span class="fc" id="L52">            var mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L53">            mac.init(new SecretKeySpec(key, &quot;HmacSHA256&quot;));</span>
+<span class="fc" id="L54">            mac.update((timestamp + &quot;\n&quot;).getBytes(StandardCharsets.US_ASCII));</span>
+<span class="fc" id="L55">            return mac.doFinal(body);</span>
+<span class="nc" id="L56">        } catch (java.security.GeneralSecurityException impossible) {</span>
+<span class="nc" id="L57">            throw new IllegalStateException(&quot;HMAC unavailable&quot;, impossible);</span>
+        }
+    }
+
+    public boolean verify(String timestamp, byte[] body, String signature) {
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (!TIMESTAMP.matcher(timestamp).matches() || !SIGNATURE.matcher(signature).matches()) {</span>
+<span class="fc" id="L63">            return false;</span>
+        }
+        try {
+<span class="fc" id="L66">            long seconds = Long.parseLong(timestamp);</span>
+<span class="fc" id="L67">            long now = clock.instant().getEpochSecond();</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">            if (seconds &lt; now - 300 || seconds &gt; now + 300) return false;</span>
+<span class="fc" id="L69">            byte[] supplied = HexFormat.of().parseHex(signature);</span>
+<span class="fc" id="L70">            boolean valid = MessageDigest.isEqual(mac(key, timestamp, body), supplied);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (previousKey != null) {</span>
+<span class="fc" id="L72">                valid |= MessageDigest.isEqual(mac(previousKey, timestamp, body), supplied);</span>
+            }
+<span class="fc" id="L74">            return valid;</span>
+<span class="nc" id="L75">        } catch (IllegalArgumentException exception) {</span>
+<span class="nc" id="L76">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

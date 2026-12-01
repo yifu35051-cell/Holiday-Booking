@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminMailController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.api</a> &gt; <span class="el_source">AdminMailController.java</span></div><h1>AdminMailController.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.api;
+
+import com.holidaybooking.backend.mail.application.MailService;
+import com.holidaybooking.backend.shared.api.ApiResponse;
+import com.holidaybooking.backend.shared.application.PageResult;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+/** 管理员可查个人邮件与全部系统通知，包括用户放入回收站的邮件。 */
+@RestController
+@RequestMapping(&quot;/api/v1/admin/mail&quot;)
+@PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+@RequiredArgsConstructor
+public class AdminMailController {
+    private final MailService mail;
+
+    @GetMapping(&quot;/messages&quot;)
+    public ApiResponse&lt;PageResult&lt;MailService.View&gt;&gt; list(
+            Authentication auth,
+            @RequestParam(required = false) String senderEmail,
+            @RequestParam(required = false) String recipientEmail,
+            @RequestParam(required = false) String state,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L28">        return ApiResponse.of(</span>
+<span class="fc" id="L29">                mail.all(</span>
+<span class="fc" id="L30">                        Long.parseLong(auth.getName()),</span>
+                        senderEmail,
+                        recipientEmail,
+                        state,
+                        page,
+                        size));
+    }
+
+    @GetMapping(&quot;/messages/{id}&quot;)
+    public ApiResponse&lt;MailService.View&gt; get(Authentication auth, @PathVariable String id) {
+<span class="nc" id="L40">        return ApiResponse.of(mail.inspect(Long.parseLong(auth.getName()), id));</span>
+    }
+
+    @PostMapping(&quot;/messages/{id}/retry&quot;)
+    public ApiResponse&lt;MailService.View&gt; retry(
+            Authentication auth,
+            @PathVariable String id,
+            @Valid @RequestBody MailController.Retry request) {
+<span class="nc" id="L48">        return ApiResponse.of(</span>
+<span class="nc" id="L49">                mail.retry(Long.parseLong(auth.getName()), id, request.acknowledgeUnknown(), true));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

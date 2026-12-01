@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MailService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.mail.application</a> &gt; <span class="el_source">MailService.java</span></div><h1>MailService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.mail.application;
+
+import com.holidaybooking.backend.identity.domain.*;
+import com.holidaybooking.backend.mail.domain.MailRepository;
+import com.holidaybooking.backend.shared.application.*;
+import com.holidaybooking.backend.shared.domain.*;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 每个注册账户使用注册邮箱收发；客户端不能指定发件人或冒用其他角色。 */
+@Service
+@RequiredArgsConstructor
+public class MailService {
+    private final MailRepository mail;
+    private final IdentityRepository users;
+    private final OperationStore operations;
+    private final Clock clock;
+
+<span class="fc" id="L22">    public record View(</span>
+            String id,
+            String kind,
+            String senderId,
+            String recipientId,
+            String senderEmail,
+            String recipientEmail,
+            String subject,
+            String body,
+            String replyToId,
+            Instant createdAt,
+            Instant deliveredAt,
+            Instant readAt,
+            boolean senderDeleted,
+            boolean recipientDeleted,
+            String state,
+            int attempts,
+            String lastError) {}
+
+<span class="nc" id="L41">    public record Recipient(String email, String displayName) {}</span>
+
+    /** 精确邮箱查询，不向普通用户暴露整个用户目录或角色列表。 */
+    @Transactional(readOnly = true)
+    public Recipient recipient(String email) {
+<span class="nc" id="L46">        var account = activeRecipient(email);</span>
+<span class="nc" id="L47">        return new Recipient(account.getEmail(), account.getDisplayName());</span>
+    }
+
+    @Transactional
+    public View send(
+            long actor,
+            String recipientEmail,
+            String subject,
+            String body,
+            String replyToId,
+            String key) {
+<span class="fc" id="L58">        var sender = users.lock(actor);</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (!sender.isEnabled()) throw DomainException.missing();</span>
+<span class="fc" id="L60">        validateText(subject, body);</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (recipientEmail == null) throw DomainException.invalid(&quot;MAIL_RECIPIENT&quot;, &quot;收件邮箱不能为空&quot;);</span>
+<span class="fc" id="L62">        String target = UserAccount.normalize(recipientEmail);</span>
+<span class="fc" id="L63">        String cleanSubject = subject.strip();</span>
+        // 固定字段名和长度编码，正文中的换行不能导致不同请求共用同一指纹。
+<span class="fc" id="L65">        String payload = field(target) + field(cleanSubject) + field(body) + field(replyToId);</span>
+<span class="fc" id="L66">        String hash = RequestFingerprint.hash(key, payload);</span>
+<span class="fc" id="L67">        Long prior = operations.replay(actor, &quot;SEND_MAIL&quot;, key, hash);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (prior != null) return view(mail.get(&quot;M&quot; + prior), actor, false, true);</span>
+<span class="fc" id="L69">        var recipient = activeRecipient(target);</span>
+<span class="fc" id="L70">        Long reply = null;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (replyToId != null) {</span>
+<span class="fc" id="L72">            var original = readable(actor, replyToId);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            if (!original.kind().equals(&quot;PERSONAL&quot;)</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">                    || !Objects.equals(original.recipientId(), actor)</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">                    || original.deliveredAt() == null</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                    || !Objects.equals(original.senderId(), recipient.getId())) {</span>
+<span class="fc" id="L77">                throw DomainException.invalid(&quot;MAIL_REPLY&quot;, &quot;只能回复本人收到的用户邮件，收件人必须是原发件人&quot;);</span>
+            }
+<span class="fc" id="L79">            reply = number(replyToId);</span>
+        }
+        // 独立于SMTP全局额度：同一账户每小时最多创建30封，防止持久化队列无限增长。
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (mail.sentSince(actor, clock.instant().minus(Duration.ofHours(1))) &gt;= 30) {</span>
+<span class="fc" id="L83">            throw new DomainException(</span>
+                    DomainException.Kind.RATE_LIMITED, &quot;MAIL_RATE_LIMIT&quot;, &quot;每小时最多发送30封邮件&quot;);
+        }
+<span class="fc" id="L86">        long id =</span>
+<span class="fc" id="L87">                mail.create(</span>
+                        actor,
+<span class="fc" id="L89">                        recipient.getId(),</span>
+<span class="fc" id="L90">                        sender.getEmail(),</span>
+<span class="fc" id="L91">                        recipient.getEmail(),</span>
+                        cleanSubject,
+                        body,
+                        reply,
+<span class="fc" id="L95">                        clock.instant());</span>
+<span class="fc" id="L96">        operations.remember(actor, &quot;SEND_MAIL&quot;, key, hash, id, clock.instant());</span>
+<span class="fc" id="L97">        operations.audit(</span>
+<span class="fc" id="L98">                actor,</span>
+                &quot;SEND_MAIL&quot;,
+                &quot;MAIL&quot;,
+                id,
+<span class="fc" id="L102">                &quot;recipientId=&quot; + recipient.getId(),</span>
+<span class="fc" id="L103">                clock.instant());</span>
+<span class="fc" id="L104">        return view(mail.get(&quot;M&quot; + id), actor, false, true);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult&lt;View&gt; list(
+            long user, MailRepository.Folder folder, boolean unreadOnly, int page, int size) {
+<span class="pc bpc" id="L110" title="4 of 6 branches missed.">        if (folder == MailRepository.Folder.ALL</span>
+                || (unreadOnly &amp;&amp; folder != MailRepository.Folder.INBOX)) {
+<span class="nc" id="L112">            throw DomainException.invalid(</span>
+                    &quot;MAIL_FOLDER&quot;, &quot;收发箱支持INBOX/SENT/TRASH；仅INBOX支持unreadOnly&quot;);
+        }
+<span class="fc" id="L115">        var filter = new MailRepository.Filter(user, folder, unreadOnly, null, null, null);</span>
+<span class="fc" id="L116">        return page(filter, page, size, user, false);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public long unread(long user) {
+<span class="fc" id="L121">        return mail.count(</span>
+                new MailRepository.Filter(
+<span class="fc" id="L123">                        user, MailRepository.Folder.INBOX, true, null, null, null));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public View get(long user, String id) {
+<span class="fc" id="L128">        return view(readable(user, id), user, false, true);</span>
+    }
+
+    @Transactional
+    public View read(long user, String id, boolean read) {
+<span class="fc" id="L133">        users.lock(user);</span>
+<span class="fc" id="L134">        var message = readable(user, id);</span>
+<span class="fc" id="L135">        requireRecipient(user, message);</span>
+<span class="fc" id="L136">        mail.read(message, user, read, clock.instant());</span>
+<span class="fc" id="L137">        return view(mail.get(id), user, false, true);</span>
+    }
+
+    @Transactional
+    public void trash(long user, String id, MailRepository.Folder folder, boolean deleted) {
+<span class="fc" id="L142">        users.lock(user);</span>
+<span class="fc" id="L143">        var message = readable(user, id);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (folder == MailRepository.Folder.INBOX) requireRecipient(user, message);</span>
+<span class="pc bpc" id="L145" title="2 of 4 branches missed.">        else if (folder != MailRepository.Folder.SENT || !Objects.equals(message.senderId(), user))</span>
+<span class="nc" id="L146">            throw DomainException.missing();</span>
+<span class="fc" id="L147">        mail.trash(message, user, folder, deleted);</span>
+<span class="fc" id="L148">    }</span>
+
+    @Transactional
+    public View retry(long user, String id, boolean acknowledgeUnknown, boolean admin) {
+<span class="fc" id="L152">        users.lock(user);</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (admin) requireAdmin(user);</span>
+<span class="fc" id="L154">        validId(id);</span>
+<span class="fc" id="L155">        var message = mail.get(id);</span>
+<span class="pc bpc" id="L156" title="2 of 4 branches missed.">        if (!message.kind().equals(&quot;PERSONAL&quot;)</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">                || (!admin &amp;&amp; !Objects.equals(message.senderId(), user)))</span>
+<span class="nc" id="L158">            throw DomainException.missing();</span>
+<span class="fc" id="L159">        mail.retry(number(id), clock.instant(), acknowledgeUnknown);</span>
+<span class="fc" id="L160">        operations.audit(</span>
+<span class="fc" id="L161">                user,</span>
+                &quot;RETRY_MAIL&quot;,
+                &quot;MAIL&quot;,
+<span class="fc" id="L164">                number(id),</span>
+                &quot;acknowledgeUnknown=&quot; + acknowledgeUnknown,
+<span class="fc" id="L166">                clock.instant());</span>
+<span class="fc" id="L167">        return view(mail.get(id), user, admin, true);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult&lt;View&gt; all(
+            long admin, String sender, String recipient, String state, int page, int size) {
+<span class="fc" id="L173">        requireAdmin(admin);</span>
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (state != null</span>
+<span class="nc" id="L175">                &amp;&amp; !Set.of(</span>
+                                &quot;READY&quot;,
+                                &quot;RETRY&quot;,
+                                &quot;SENDING&quot;,
+                                &quot;SENT&quot;,
+                                &quot;SIMULATED&quot;,
+                                &quot;UNKNOWN&quot;,
+                                &quot;FAILED&quot;,
+                                &quot;SKIPPED&quot;)
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                        .contains(state)) {</span>
+<span class="nc" id="L185">            throw DomainException.invalid(&quot;MAIL_STATE&quot;, &quot;无效投递状态&quot;);</span>
+        }
+<span class="fc" id="L187">        return page(</span>
+                new MailRepository.Filter(
+                        null,
+                        MailRepository.Folder.ALL,
+                        false,
+<span class="fc" id="L192">                        normalizeFilter(sender),</span>
+<span class="fc" id="L193">                        normalizeFilter(recipient),</span>
+                        state),
+                page,
+                size,
+                admin,
+                true);
+    }
+
+    /** 管理员读正文有审计；不会替收件人设置已读。 */
+    @Transactional
+    public View inspect(long admin, String id) {
+<span class="fc" id="L204">        requireAdmin(admin);</span>
+<span class="fc" id="L205">        validId(id);</span>
+<span class="fc" id="L206">        var message = mail.get(id);</span>
+<span class="fc" id="L207">        operations.audit(</span>
+<span class="fc" id="L208">                admin,</span>
+                &quot;READ_ALL_MAIL&quot;,
+<span class="fc" id="L210">                message.kind(),</span>
+<span class="fc" id="L211">                number(id),</span>
+                &quot;mailId=&quot; + id,
+<span class="fc" id="L213">                clock.instant());</span>
+<span class="fc" id="L214">        return view(message, admin, true, true);</span>
+    }
+
+    private PageResult&lt;View&gt; page(
+            MailRepository.Filter filter, int page, int size, long actor, boolean admin) {
+<span class="fc" id="L219">        int offset = PageResult.offset(page, size);</span>
+        // 列表不返回正文；读取正文必须经详情接口，管理员访问因此可审计。
+<span class="fc" id="L221">        return new PageResult&lt;&gt;(</span>
+<span class="fc" id="L222">                mail.list(filter, offset, size).stream()</span>
+<span class="fc" id="L223">                        .map(m -&gt; view(m, actor, admin, false))</span>
+<span class="fc" id="L224">                        .toList(),</span>
+                page,
+                size,
+<span class="fc" id="L227">                mail.count(filter));</span>
+    }
+
+    private MailRepository.Message readable(long user, String id) {
+<span class="fc" id="L231">        validId(id);</span>
+<span class="fc" id="L232">        var message = mail.get(id);</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (!Objects.equals(message.senderId(), user)</span>
+<span class="pc bpc" id="L234" title="1 of 4 branches missed.">                &amp;&amp; !(Objects.equals(message.recipientId(), user) &amp;&amp; message.deliveredAt() != null))</span>
+<span class="fc" id="L235">            throw DomainException.missing();</span>
+<span class="fc" id="L236">        return message;</span>
+    }
+
+    private void requireRecipient(long user, MailRepository.Message message) {
+<span class="pc bpc" id="L240" title="2 of 4 branches missed.">        if (!Objects.equals(message.recipientId(), user) || message.deliveredAt() == null)</span>
+<span class="nc" id="L241">            throw DomainException.missing();</span>
+<span class="fc" id="L242">    }</span>
+
+    private UserAccount activeRecipient(String email) {
+<span class="pc bpc" id="L245" title="4 of 8 branches missed.">        if (email == null || email.length() &gt; 254 || email.contains(&quot;\r&quot;) || email.contains(&quot;\n&quot;))</span>
+<span class="nc" id="L246">            throw DomainException.invalid(&quot;MAIL_RECIPIENT&quot;, &quot;收件邮箱无效&quot;);</span>
+<span class="fc" id="L247">        return users.byEmail(UserAccount.normalize(email))</span>
+<span class="fc" id="L248">                .filter(UserAccount::isEnabled)</span>
+<span class="fc" id="L249">                .orElseThrow(DomainException::missing);</span>
+    }
+
+    private void requireAdmin(long actor) {
+<span class="fc" id="L253">        if (users.find(actor)</span>
+<span class="pc bpc" id="L254" title="2 of 4 branches missed.">                .filter(u -&gt; u.isEnabled() &amp;&amp; u.getRole() == UserAccount.Role.ADMIN)</span>
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">                .isEmpty()) {</span>
+<span class="nc" id="L256">            throw new DomainException(DomainException.Kind.FORBIDDEN, &quot;FORBIDDEN&quot;, &quot;仅管理员可查看全部邮件&quot;);</span>
+        }
+<span class="fc" id="L258">    }</span>
+
+    private static View view(MailRepository.Message m, long actor, boolean admin, boolean body) {
+<span class="fc bfc" id="L261" title="All 4 branches covered.">        boolean sender = admin || Objects.equals(m.senderId(), actor);</span>
+<span class="fc bfc" id="L262" title="All 4 branches covered.">        boolean recipient = admin || Objects.equals(m.recipientId(), actor);</span>
+<span class="fc" id="L263">        return new View(</span>
+<span class="fc" id="L264">                m.id(),</span>
+<span class="fc" id="L265">                m.kind(),</span>
+<span class="fc" id="L266">                text(m.senderId()),</span>
+<span class="fc" id="L267">                text(m.recipientId()),</span>
+<span class="fc" id="L268">                m.senderEmail(),</span>
+<span class="fc" id="L269">                m.recipientEmail(),</span>
+<span class="fc" id="L270">                m.subject(),</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">                body ? m.body() : null,</span>
+<span class="fc" id="L272">                m.replyToId(),</span>
+<span class="fc" id="L273">                m.createdAt(),</span>
+<span class="fc" id="L274">                m.deliveredAt(),</span>
+<span class="fc bfc" id="L275" title="All 4 branches covered.">                recipient ? m.readAt() : null,</span>
+<span class="fc bfc" id="L276" title="All 4 branches covered.">                sender &amp;&amp; m.senderDeleted(),</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">                recipient &amp;&amp; m.recipientDeleted(),</span>
+<span class="fc" id="L278">                m.state(),</span>
+<span class="fc" id="L279">                m.attempts(),</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">                sender ? m.lastError() : null);</span>
+    }
+
+    private static String text(Long id) {
+<span class="fc bfc" id="L284" title="All 2 branches covered.">        return id == null ? null : id.toString();</span>
+    }
+
+    private static String field(String text) {
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        return text == null ? &quot;-1:&quot; : text.length() + &quot;:&quot; + text;</span>
+    }
+
+    private static String normalizeFilter(String email) {
+<span class="fc bfc" id="L292" title="All 2 branches covered.">        return email == null ? null : UserAccount.normalize(email);</span>
+    }
+
+    private static void validId(String id) {
+<span class="pc bpc" id="L296" title="2 of 4 branches missed.">        if (id == null || !id.matches(&quot;[MN][1-9][0-9]{0,18}&quot;))</span>
+<span class="nc" id="L297">            throw DomainException.invalid(&quot;MAIL_ID&quot;, &quot;邮件ID格式为M数字或N数字&quot;);</span>
+<span class="fc" id="L298">        number(id);</span>
+<span class="fc" id="L299">    }</span>
+
+    private static long number(String id) {
+        try {
+<span class="fc" id="L303">            return Long.parseLong(id.substring(1));</span>
+<span class="nc" id="L304">        } catch (RuntimeException invalid) {</span>
+<span class="nc" id="L305">            throw DomainException.invalid(&quot;MAIL_ID&quot;, &quot;邮件ID无效&quot;);</span>
+        }
+    }
+
+    private static void validateText(String subject, String body) {
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">        if (subject == null</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                || subject.isBlank()</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                || subject.length() &gt; 200</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">                || subject.contains(&quot;\r&quot;)</span>
+<span class="pc bpc" id="L314" title="2 of 4 branches missed.">                || subject.contains(&quot;\n&quot;)</span>
+                || body == null
+<span class="pc bpc" id="L316" title="1 of 2 branches missed.">                || body.isBlank()</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">                || body.length() &gt; 10000</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">                || subject.indexOf('\0') &gt;= 0</span>
+<span class="pc bpc" id="L319" title="1 of 2 branches missed.">                || body.indexOf('\0') &gt;= 0) {</span>
+<span class="fc" id="L320">            throw DomainException.invalid(&quot;MAIL_CONTENT&quot;, &quot;主题1至200字符且无换行，正文1至10000字符，仅支持纯文本&quot;);</span>
+        }
+<span class="fc" id="L322">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

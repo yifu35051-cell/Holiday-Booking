@@ -1,0 +1,30 @@
+[
+  {
+    "check": "Authenticated write without CSRF",
+    "status": "PASS",
+    "http": 403
+  },
+  {
+    "check": "Rejected write preserved session",
+    "status": "PASS"
+  },
+  {
+    "check": "Development session cookie attributes",
+    "status": "PASS",
+    "http_only": true,
+    "same_site": "Lax"
+  },
+  {
+    "check": "Stored credential formats on P3 MySQL",
+    "status": "PASS",
+    "detail": "PASS: login password uses BCrypt cost 12; wallet PIN uses a versioned HMAC-Bcrypt record at cost 12."
+  },
+  {
+    "check": "Wallet response has no PIN, password or hashes",
+    "status": "PASS"
+  },
+  {
+    "check": "Session response has no PIN, password or hashes",
+    "status": "PASS"
+  }
+]

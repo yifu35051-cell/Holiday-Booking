@@ -1,0 +1,218 @@
+{
+  "registered": 161,
+  "executed": 161,
+  "PASS": 161,
+  "FAIL": 0,
+  "BLOCKED": 0,
+  "excluded": {
+    "NF-03-UPGRADE": "Upgrade an existing V5 database with historical records to V6",
+    "NF-04": "Formal keyboard-only journey at 200% zoom",
+    "NF-05": "Deployment and persistence on an independent receiving machine"
+  },
+  "level": {
+    "API/slice": {
+      "PASS": 16,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Failure/recovery": {
+      "PASS": 23,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Integration": {
+      "PASS": 67,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Non-functional": {
+      "PASS": 16,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "System/E2E": {
+      "PASS": 16,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Unit": {
+      "PASS": 23,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  },
+  "module": {
+    "BOOKING": {
+      "PASS": 21,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "CATALOG": {
+      "PASS": 4,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "DEPLOYMENT": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "FRONTEND": {
+      "PASS": 16,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "IDENTITY": {
+      "PASS": 9,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "INTEGRATION": {
+      "PASS": 8,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MAIL": {
+      "PASS": 20,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MANAGEMENT": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MEMBERSHIP": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "NOTIFICATION": {
+      "PASS": 8,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "PAYMENT": {
+      "PASS": 40,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "PERFORMANCE": {
+      "PASS": 2,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "PERSISTENCE": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "SECURITY": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "SHARED": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "TOOLING": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  },
+  "baseline": {
+    "Acceptance evidence": {
+      "PASS": 4,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Channels fault suite": {
+      "PASS": 9,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Frontend regression": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Latest Java suite": {
+      "PASS": 18,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "Live browser write suite": {
+      "PASS": 4,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "MySQL 8.0 API and quota suite": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P1 historical baseline": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 browser batch": {
+      "PASS": 6,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 live HTTP": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P3 recipient confirmation": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P4 isolated environment": {
+      "PASS": 11,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 deployment HTTP": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 deployment smoke": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 fixture schema": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 local benchmark": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P5 local scopes": {
+      "PASS": 10,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P6 Java baseline": {
+      "PASS": 73,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "P6 coverage": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+    "utc":  "2026-11-25T03:57:47.2277833Z",
+    "method":  "POST",
+    "path":  "/bookings",
+    "httpStatus":  500,
+    "errorCode":  null,
+    "traceId":  null
+}

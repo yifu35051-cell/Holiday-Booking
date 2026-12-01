@@ -1,0 +1,28 @@
+[
+  {
+    "case": "SYS-01 public catalog",
+    "result": "PASS"
+  },
+  {
+    "case": "SYS-01 customer portal and sign-out",
+    "result": "PASS"
+  },
+  {
+    "case": "SYS-01 wrong portal",
+    "result": "PASS"
+  },
+  {
+    "case": "SYS-04 staff workspace",
+    "result": "PASS"
+  },
+  {
+    "case": "SYS-04 admin audit and SYS-05 all-site mailbox",
+    "result": "PASS"
+  },
+  {
+    "case": "SYS-02 live payment and SYS-03 booking history",
+    "result": "FAIL",
+    "error": "Error",
+    "pathname": "/login/customer"
+  }
+]

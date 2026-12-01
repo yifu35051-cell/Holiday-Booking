@@ -1,0 +1,6 @@
+{
+  "schema": "holiday_booking_perf_c16b0e82",
+  "port": 18082,
+  "fixture_id": "c16b0e82",
+  "jdbc_jar": "mysql-connector-j-9.7.0.jar"
+}

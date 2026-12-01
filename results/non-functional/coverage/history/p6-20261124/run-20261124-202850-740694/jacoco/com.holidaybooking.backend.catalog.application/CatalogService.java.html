@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CatalogService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.catalog.application</a> &gt; <span class="el_source">CatalogService.java</span></div><h1>CatalogService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.catalog.application;
+
+import com.holidaybooking.backend.booking.domain.Stay;
+import com.holidaybooking.backend.catalog.domain.*;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 客房查询与维护用例。检查连续可用性，并保护已有预订不受停用或容量调整影响。 */
+@Service
+@RequiredArgsConstructor
+public class CatalogService {
+    private final CatalogRepository catalog;
+    private final BookingProperties settings;
+    private final OperationStore operations;
+    private final Clock clock;
+
+<span class="fc" id="L23">    public record TypeView(</span>
+            String id,
+            String name,
+            String description,
+            int capacity,
+            String basePrice,
+            boolean active) {}
+
+<span class="fc" id="L31">    public record RoomView(String id, String roomTypeId, String number, boolean active) {}</span>
+
+<span class="fc" id="L33">    public record Availability(</span>
+            TypeView roomType, int availableRooms, int nights, String totalPerRoom) {}
+
+    public static TypeView view(RoomType roomType) {
+<span class="fc" id="L37">        return new TypeView(</span>
+<span class="fc" id="L38">                roomType.getId().toString(),</span>
+<span class="fc" id="L39">                roomType.getName(),</span>
+<span class="fc" id="L40">                roomType.getDescription(),</span>
+<span class="fc" id="L41">                roomType.getCapacity(),</span>
+<span class="fc" id="L42">                roomType.getBasePrice().toPlainString(),</span>
+<span class="fc" id="L43">                roomType.isActive());</span>
+    }
+
+    public static RoomView view(Room room) {
+<span class="fc" id="L47">        return new RoomView(</span>
+<span class="fc" id="L48">                room.getId().toString(),</span>
+<span class="fc" id="L49">                room.getRoomTypeId().toString(),</span>
+<span class="fc" id="L50">                room.getNumber(),</span>
+<span class="fc" id="L51">                room.isActive());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;TypeView&gt; types(boolean all) {
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        return catalog.types(!all).stream().map(CatalogService::view).toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public TypeView detail(long id) {
+<span class="fc" id="L61">        var roomType = catalog.type(id, false);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (!roomType.isActive()) {</span>
+<span class="fc" id="L63">            throw DomainException.missing();</span>
+        }
+<span class="nc" id="L65">        return view(roomType);</span>
+    }
+
+    public void validate(Stay stay) {
+<span class="fc" id="L69">        stay.validate(</span>
+                clock,
+<span class="fc" id="L71">                settings.getZone(),</span>
+<span class="fc" id="L72">                settings.getCheckInTime(),</span>
+<span class="fc" id="L73">                settings.getMaxNights(),</span>
+<span class="fc" id="L74">                settings.getAdvanceDays());</span>
+<span class="fc" id="L75">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;Availability&gt; availability(Stay stay, int guests, int rooms) {
+<span class="fc" id="L79">        validate(stay);</span>
+<span class="pc bpc" id="L80" title="1 of 6 branches missed.">        if (guests &lt; 1 || rooms &lt; 1 || rooms &gt; settings.getMaxRooms()) {</span>
+<span class="fc" id="L81">            throw DomainException.invalid(&quot;INVALID_PARTY&quot;, &quot;人数或间数不合法&quot;);</span>
+        }
+<span class="fc" id="L83">        return catalog.types(true).stream()</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                .filter(roomType -&gt; roomType.getCapacity() &gt;= guests)</span>
+<span class="fc" id="L85">                .map(</span>
+                        roomType -&gt; {
+<span class="fc" id="L87">                            int count =</span>
+<span class="fc" id="L88">                                    catalog.available(</span>
+<span class="fc" id="L89">                                                    roomType.getId(),</span>
+<span class="fc" id="L90">                                                    stay.checkIn(),</span>
+<span class="fc" id="L91">                                                    stay.checkOut())</span>
+<span class="fc" id="L92">                                            .size();</span>
+<span class="fc" id="L93">                            var rates =</span>
+<span class="fc" id="L94">                                    catalog.rates(</span>
+<span class="fc" id="L95">                                            roomType.getId(), stay.checkIn(), stay.checkOut());</span>
+<span class="fc" id="L96">                            BigDecimal total =</span>
+<span class="fc" id="L97">                                    stay.dates().stream()</span>
+<span class="fc" id="L98">                                            .map(</span>
+                                                    d -&gt;
+<span class="fc" id="L100">                                                            rates.getOrDefault(</span>
+<span class="fc" id="L101">                                                                    d, roomType.getBasePrice()))</span>
+<span class="fc" id="L102">                                            .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+<span class="fc" id="L103">                            return new Availability(</span>
+<span class="fc" id="L104">                                    view(roomType),</span>
+                                    count,
+<span class="fc" id="L106">                                    stay.nights(),</span>
+<span class="fc" id="L107">                                    total.setScale(2).toPlainString());</span>
+                        })
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                .filter(availability -&gt; availability.availableRooms() &gt;= rooms)</span>
+<span class="fc" id="L110">                .toList();</span>
+    }
+
+    @Transactional
+    public TypeView createType(
+            long actor, String name, String description, int capacity, BigDecimal price) {
+<span class="fc" id="L116">        var roomType = catalog.save(new RoomType(name, description, capacity, price));</span>
+<span class="fc" id="L117">        audit(actor, &quot;CREATE_TYPE&quot;, &quot;ROOM_TYPE&quot;, roomType.getId());</span>
+<span class="fc" id="L118">        return view(roomType);</span>
+    }
+
+    @Transactional
+    public TypeView updateType(
+            long actor,
+            long id,
+            String name,
+            String description,
+            int capacity,
+            BigDecimal price,
+            boolean active) {
+<span class="fc" id="L130">        var roomType = catalog.type(id, true);</span>
+<span class="pc bpc" id="L131" title="1 of 4 branches missed.">        if (capacity &lt; roomType.getCapacity() || !active) {</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            for (var room : catalog.rooms(id, true)) {</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                if (catalog.hasFutureOccupancy(room.getId(), today())) {</span>
+<span class="nc" id="L134">                    throw DomainException.conflict(&quot;OCCUPIED&quot;, &quot;有未来占用，不能减少容量或停用房型&quot;);</span>
+                }
+<span class="fc" id="L136">            }</span>
+        }
+<span class="fc" id="L138">        roomType.revise(name, description, capacity, price);</span>
+<span class="fc" id="L139">        roomType.setActive(active);</span>
+<span class="fc" id="L140">        audit(actor, &quot;UPDATE_TYPE&quot;, &quot;ROOM_TYPE&quot;, id);</span>
+<span class="fc" id="L141">        return view(roomType);</span>
+    }
+
+    @Transactional
+    public void rates(long actor, long id, Stay range, BigDecimal price) {
+<span class="pc bpc" id="L146" title="2 of 4 branches missed.">        if (range.nights() &gt; 366 || range.checkIn().isBefore(today())) {</span>
+<span class="nc" id="L147">            throw DomainException.invalid(&quot;RATE_RANGE&quot;, &quot;价格日期范围无效&quot;);</span>
+        }
+<span class="fc" id="L149">        catalog.type(id, true);</span>
+<span class="fc" id="L150">        Money amount = new Money(price);</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        if (amount.amount().signum() == 0) {</span>
+<span class="nc" id="L152">            throw DomainException.invalid(&quot;PRICE&quot;, &quot;价格必须大于零&quot;);</span>
+        }
+<span class="fc" id="L154">        range.dates().forEach(d -&gt; catalog.rate(id, d, amount.amount()));</span>
+<span class="fc" id="L155">        audit(actor, &quot;SET_RATES&quot;, &quot;ROOM_TYPE&quot;, id);</span>
+<span class="fc" id="L156">    }</span>
+
+    @Transactional
+    public RoomView createRoom(long actor, long typeId, String number) {
+<span class="fc" id="L160">        catalog.type(typeId, true);</span>
+<span class="fc" id="L161">        var room = catalog.save(new Room(typeId, number));</span>
+<span class="fc" id="L162">        audit(actor, &quot;CREATE_ROOM&quot;, &quot;ROOM&quot;, room.getId());</span>
+<span class="fc" id="L163">        return view(room);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;RoomView&gt; rooms(long typeId) {
+<span class="fc" id="L168">        catalog.type(typeId, false);</span>
+<span class="fc" id="L169">        return catalog.rooms(typeId, false).stream().map(CatalogService::view).toList();</span>
+    }
+
+    @Transactional
+    public RoomView activate(long actor, long id, boolean active) {
+<span class="fc" id="L174">        var old = catalog.room(id, false);</span>
+<span class="fc" id="L175">        catalog.type(old.getRoomTypeId(), true);</span>
+<span class="fc" id="L176">        var room = catalog.room(id, true);</span>
+<span class="fc bfc" id="L177" title="All 4 branches covered.">        if (!active &amp;&amp; catalog.hasFutureOccupancy(id, today())) {</span>
+<span class="fc" id="L178">            throw DomainException.conflict(&quot;OCCUPIED&quot;, &quot;存在未来占用，不能停用房间&quot;);</span>
+        }
+<span class="fc" id="L180">        room.setActive(active);</span>
+<span class="fc" id="L181">        audit(actor, &quot;ROOM_ACTIVE_&quot; + active, &quot;ROOM&quot;, id);</span>
+<span class="fc" id="L182">        return view(room);</span>
+    }
+
+    @Transactional
+    public String block(long actor, long id, Stay range, String reason) {
+<span class="pc bpc" id="L187" title="2 of 4 branches missed.">        if (range.nights() &gt; 366 || range.checkIn().isBefore(today())) {</span>
+<span class="nc" id="L188">            throw DomainException.invalid(&quot;BLOCK_RANGE&quot;, &quot;停用日期范围无效&quot;);</span>
+        }
+<span class="fc" id="L190">        var old = catalog.room(id, false);</span>
+<span class="fc" id="L191">        catalog.type(old.getRoomTypeId(), true);</span>
+<span class="fc" id="L192">        catalog.room(id, true);</span>
+        // The unique room/date key is the final guard against overlapping bookings and blocks.
+<span class="fc" id="L194">        long block =</span>
+<span class="fc" id="L195">                catalog.block(</span>
+<span class="fc" id="L196">                        id, range.checkIn(), range.checkOut(), reason, actor, clock.instant());</span>
+<span class="fc" id="L197">        audit(actor, &quot;BLOCK_ROOM&quot;, &quot;ROOM&quot;, id);</span>
+<span class="fc" id="L198">        return Long.toString(block);</span>
+    }
+
+    @Transactional
+    public void unblock(long actor, long id) {
+<span class="fc" id="L203">        catalog.unblock(id);</span>
+<span class="fc" id="L204">        audit(actor, &quot;UNBLOCK_ROOM&quot;, &quot;ROOM_BLOCK&quot;, id);</span>
+<span class="fc" id="L205">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;Map&lt;String, Object&gt;&gt; blocks(long roomId) {
+<span class="fc" id="L209">        catalog.room(roomId, false);</span>
+<span class="fc" id="L210">        return catalog.blocks(roomId);</span>
+    }
+
+    private LocalDate today() {
+<span class="fc" id="L214">        return clock.instant().atZone(settings.getZone()).toLocalDate();</span>
+    }
+
+    private void audit(long actor, String action, String type, long id) {
+<span class="fc" id="L218">        operations.audit(actor, action, type, id, &quot;&quot;, clock.instant());</span>
+<span class="fc" id="L219">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

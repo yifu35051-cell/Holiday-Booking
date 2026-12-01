@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RefundRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.domain</a> &gt; <span class="el_source">RefundRepository.java</span></div><h1>RefundRepository.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+/** 退款预留金额包含处理中记录，防止未知渠道结果造成重复退款。 */
+public interface RefundRepository {
+<span class="fc" id="L9">    record Refund(</span>
+            long id,
+            long userId,
+            long changeId,
+            String requestNo,
+            String outTradeNo,
+            String provider,
+            BigDecimal amount,
+            String state,
+            String detail) {}
+
+    boolean unsettled(long booking);
+
+    void reserve(long change, long booking, BigDecimal amount, Instant now);
+
+    List&lt;Refund&gt; forChange(long change);
+
+    Refund get(long id);
+
+    List&lt;Long&gt; pending(long after, int limit);
+
+    void complete(long id, String state, String detail);
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

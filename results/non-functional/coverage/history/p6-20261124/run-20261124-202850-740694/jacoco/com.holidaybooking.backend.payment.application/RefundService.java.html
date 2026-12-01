@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RefundService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.payment.application</a> &gt; <span class="el_source">RefundService.java</span></div><h1>RefundService.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.payment.application;
+
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.payment.domain.*;
+import com.holidaybooking.backend.shared.config.BookingProperties;
+import com.holidaybooking.backend.shared.domain.*;
+import java.time.Clock;
+import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** 退款网络调用在业务事务外执行；资金状态和预订状态分别记录。 */
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L18">@Slf4j</span>
+public class RefundService {
+    private final RecoveryRepository recovery;
+    private final RefundRepository refunds;
+    private final PaymentGateway gateway;
+    private final IdentityRepository users;
+    private final TransactionTemplate tx;
+    private final BookingProperties settings;
+    private final OperationStore operations;
+    private final Clock clock;
+
+    public RefundRepository.Refund get(long user, long id) {
+<span class="fc" id="L30">        var refund = tx.execute(status -&gt; refunds.get(id));</span>
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">        if (Objects.requireNonNull(refund).userId() != user) throw DomainException.missing();</span>
+<span class="fc" id="L32">        return refund;</span>
+    }
+
+    public RefundRepository.Refund refresh(long user, long id) {
+<span class="fc" id="L36">        var refund = get(user, id);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (refund.state().equals(&quot;SUCCEEDED&quot;)) return refund;</span>
+<span class="pc bpc" id="L38" title="1 of 2 branches missed.">        if (!refund.provider().equals(gateway.provider())</span>
+<span class="nc bnc" id="L39" title="All 4 branches missed.">                &amp;&amp; !(refund.provider().equals(&quot;MOCK&quot;) &amp;&amp; gateway.provider().equals(&quot;WIREMOCK&quot;))) {</span>
+<span class="nc" id="L40">            throw DomainException.unavailable(&quot;退款所属渠道当前未启用&quot;);</span>
+        }
+        PaymentGateway.RefundState result;
+        try {
+<span class="fc" id="L44">            result =</span>
+<span class="fc" id="L45">                    gateway.refund(</span>
+                            new PaymentGateway.RefundCommand(
+<span class="fc" id="L47">                                    refund.requestNo(), refund.outTradeNo(), refund.amount()));</span>
+<span class="nc" id="L48">        } catch (RuntimeException failure) {</span>
+<span class="nc" id="L49">            result = PaymentGateway.RefundState.UNKNOWN;</span>
+<span class="fc" id="L50">        }</span>
+<span class="fc" id="L51">        final var outcome = result;</span>
+<span class="fc" id="L52">        tx.executeWithoutResult(</span>
+                status -&gt; {
+<span class="fc" id="L54">                    users.lock(user);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">                    if (refunds.get(id).state().equals(&quot;SUCCEEDED&quot;)) return;</span>
+<span class="fc" id="L56">                    refunds.complete(</span>
+                            id,
+<span class="fc" id="L58">                            outcome.name(),</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                            outcome == PaymentGateway.RefundState.SUCCEEDED</span>
+<span class="fc" id="L60">                                    ? &quot;Provider confirmed refund&quot;</span>
+<span class="nc" id="L61">                                    : &quot;Provider result unknown; retry uses the same request number&quot;);</span>
+<span class="fc" id="L62">                    operations.audit(</span>
+<span class="fc" id="L63">                            user,</span>
+<span class="fc" id="L64">                            &quot;REFUND_&quot; + outcome.name(),</span>
+                            &quot;REFUND&quot;,
+                            id,
+<span class="fc" id="L67">                            refund.requestNo(),</span>
+<span class="fc" id="L68">                            clock.instant());</span>
+<span class="fc" id="L69">                });</span>
+<span class="fc" id="L70">        return get(user, id);</span>
+    }
+
+    @Scheduled(fixedDelayString = &quot;${booking.job-delay-ms:60000}&quot;)
+    public void scheduled() {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (!settings.isJobsEnabled()) return;</span>
+<span class="nc" id="L76">        long cursor = 0;</span>
+        while (true) {
+<span class="nc" id="L78">            long after = cursor;</span>
+<span class="nc" id="L79">            var ids = Objects.requireNonNull(tx.execute(status -&gt; refunds.pending(after, 100)));</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            for (long id : ids) {</span>
+<span class="nc" id="L81">                String recoveryKey = &quot;REFUND:&quot; + id;</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                if (!recovery.claim(recoveryKey, clock.instant())) continue;</span>
+<span class="nc" id="L83">                boolean terminal = false;</span>
+                try {
+<span class="nc" id="L85">                    var refund = Objects.requireNonNull(tx.execute(status -&gt; refunds.get(id)));</span>
+<span class="nc" id="L86">                    terminal = refresh(refund.userId(), id).state().equals(&quot;SUCCEEDED&quot;);</span>
+<span class="nc" id="L87">                } catch (RuntimeException failure) {</span>
+<span class="nc" id="L88">                    log.warn(&quot;Refund recovery deferred refund={}&quot;, id);</span>
+                } finally {
+<span class="nc" id="L90">                    recovery.complete(recoveryKey, terminal, terminal, clock.instant());</span>
+                }
+<span class="nc" id="L92">            }</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">            if (ids.size() &lt; 100) break;</span>
+<span class="nc" id="L94">            cursor = ids.getLast();</span>
+<span class="nc" id="L95">        }</span>
+<span class="nc" id="L96">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

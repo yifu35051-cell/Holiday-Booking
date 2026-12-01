@@ -1,0 +1,18 @@
+﻿[
+    {
+        "check":  "development",
+        "exitCode":  0
+    },
+    {
+        "check":  "deployment",
+        "exitCode":  0
+    },
+    {
+        "check":  "dist/index.html",
+        "present":  true
+    },
+    {
+        "check":  "dist source maps",
+        "count":  0
+    }
+]

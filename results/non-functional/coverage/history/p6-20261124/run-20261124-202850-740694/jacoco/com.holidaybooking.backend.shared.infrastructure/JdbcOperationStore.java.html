@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcOperationStore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.infrastructure</a> &gt; <span class="el_source">JdbcOperationStore.java</span></div><h1>JdbcOperationStore.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.infrastructure;
+
+import com.holidaybooking.backend.shared.domain.*;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 幂等记录与操作审计的 JDBC 适配器；与对应业务写入共享事务。 */
+@Repository
+public class JdbcOperationStore implements OperationStore {
+    private final JdbcClient jdbc;
+
+<span class="fc" id="L14">    public JdbcOperationStore(JdbcClient jdbc) {</span>
+<span class="fc" id="L15">        this.jdbc = jdbc;</span>
+<span class="fc" id="L16">    }</span>
+
+    @Override
+    public Long replay(long actor, String operation, String key, String hash) {
+<span class="fc" id="L20">        var rows =</span>
+<span class="fc" id="L21">                jdbc.sql(</span>
+                                &quot;SELECT request_hash, resource_id FROM idempotency_record WHERE&quot;
+                                        + &quot; actor_id=? AND operation=? AND request_key=?&quot;)
+<span class="fc" id="L24">                        .params(actor, operation, key)</span>
+<span class="fc" id="L25">                        .query((rs, i) -&gt; new Object[] {rs.getString(1), rs.getLong(2)})</span>
+<span class="fc" id="L26">                        .list();</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (rows.isEmpty()) {</span>
+<span class="fc" id="L28">            return null;</span>
+        }
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (!hash.equals(rows.getFirst()[0])) {</span>
+<span class="fc" id="L31">            throw DomainException.conflict(&quot;IDEMPOTENCY_CONFLICT&quot;, &quot;同一幂等键不能用于不同请求&quot;);</span>
+        }
+<span class="fc" id="L33">        return (Long) rows.getFirst()[1];</span>
+    }
+
+    @Override
+    public void remember(
+            long actor, String operation, String key, String hash, long resource, Instant now) {
+<span class="fc" id="L39">        jdbc.sql(</span>
+                        &quot;INSERT INTO&quot;
+                                + &quot; idempotency_record(actor_id,operation,request_key,request_hash,resource_id,created_at)&quot;
+                                + &quot; VALUES(?,?,?,?,?,?)&quot;)
+<span class="fc" id="L43">                .params(actor, operation, key, hash, resource, JdbcTime.write(now))</span>
+<span class="fc" id="L44">                .update();</span>
+<span class="fc" id="L45">    }</span>
+
+    @Override
+    public void audit(Long actor, String action, String type, long id, String detail, Instant now) {
+<span class="fc" id="L49">        jdbc.sql(</span>
+                        &quot;INSERT INTO&quot;
+                                + &quot; audit_log(actor_id,action,resource_type,resource_id,detail,created_at)&quot;
+                                + &quot; VALUES(?,?,?,?,?,?)&quot;)
+<span class="fc" id="L53">                .params(actor, action, type, id, detail, JdbcTime.write(now))</span>
+<span class="fc" id="L54">                .update();</span>
+<span class="fc" id="L55">    }</span>
+
+    @Override
+    public List&lt;AuditEntry&gt; auditEntries(int offset, int size) {
+<span class="fc" id="L59">        return jdbc.sql(&quot;SELECT * FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?&quot;)</span>
+<span class="fc" id="L60">                .params(size, offset)</span>
+<span class="fc" id="L61">                .query(</span>
+                        (rs, i) -&gt;
+<span class="fc" id="L63">                                new AuditEntry(</span>
+<span class="fc" id="L64">                                        rs.getLong(&quot;id&quot;),</span>
+<span class="fc" id="L65">                                        rs.getObject(&quot;actor_id&quot;, Long.class),</span>
+<span class="fc" id="L66">                                        rs.getString(&quot;action&quot;),</span>
+<span class="fc" id="L67">                                        rs.getString(&quot;resource_type&quot;),</span>
+<span class="fc" id="L68">                                        rs.getLong(&quot;resource_id&quot;),</span>
+<span class="fc" id="L69">                                        rs.getString(&quot;detail&quot;),</span>
+<span class="fc" id="L70">                                        JdbcTime.read(rs, &quot;created_at&quot;)))</span>
+<span class="fc" id="L71">                .list();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

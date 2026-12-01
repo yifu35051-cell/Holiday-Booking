@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "1",
+      "name": "标准年度会员",
+      "fee": "199.00",
+      "discountRatio": "0.9000",
+      "durationDays": 365
+    },
+    {
+      "id": "2",
+      "name": "季度度假会员（演示）",
+      "fee": "79.00",
+      "discountRatio": "0.9500",
+      "durationDays": 90
+    },
+    {
+      "id": "3",
+      "name": "尊享年度会员（演示）",
+      "fee": "299.00",
+      "discountRatio": "0.8500",
+      "durationDays": 365
+    }
+  ],
+  "traceId": "cac40fc8-1e18-4a97-a545-f866c4b023ba"
+}

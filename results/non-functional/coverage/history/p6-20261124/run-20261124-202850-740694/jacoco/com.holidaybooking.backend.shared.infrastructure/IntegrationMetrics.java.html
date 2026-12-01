@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IntegrationMetrics.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">com.holidaybooking.backend.shared.infrastructure</a> &gt; <span class="el_source">IntegrationMetrics.java</span></div><h1>IntegrationMetrics.java</h1><pre class="source lang-java linenums">package com.holidaybooking.backend.shared.infrastructure;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * Low-cardinality operational gauges. SQL runs on metric collection, never at bean construction.
+ */
+@Component
+public class IntegrationMetrics {
+<span class="fc" id="L12">    public IntegrationMetrics(JdbcClient jdbc, MeterRegistry metrics) {</span>
+<span class="fc" id="L13">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.mail.unknown&quot;,
+                &quot;select count(*) from mail_message where state='UNKNOWN'&quot;);
+<span class="fc" id="L18">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.notification.unknown&quot;,
+                &quot;select count(*) from notification_task where state='UNKNOWN'&quot;);
+<span class="fc" id="L23">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.payment.exceptions&quot;,
+                &quot;select count(*) from payment_exception where status='OPEN'&quot;);
+<span class="fc" id="L28">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.callback.review&quot;,
+                &quot;select count(*) from sandbox_payment_event where state='REVIEW'&quot;);
+<span class="fc" id="L33">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.recovery.review&quot;,
+                &quot;select count(*) from integration_recovery where manual_review=true&quot;);
+<span class="fc" id="L38">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.mail.queue.age.seconds&quot;,
+                &quot;select coalesce(timestampdiff(second,min(due_at),utc_timestamp()),0) from mail_message where state in ('READY','RETRY') and due_at&lt;=utc_timestamp()&quot;);
+<span class="fc" id="L43">        gauge(</span>
+                metrics,
+                jdbc,
+                &quot;holiday.notification.queue.age.seconds&quot;,
+                &quot;select coalesce(timestampdiff(second,min(due_at),utc_timestamp()),0) from notification_task where state in ('READY','RETRY') and due_at&lt;=utc_timestamp()&quot;);
+<span class="fc" id="L48">    }</span>
+
+    private static void gauge(MeterRegistry registry, JdbcClient jdbc, String name, String sql) {
+<span class="fc" id="L51">        io.micrometer.core.instrument.Gauge.builder(</span>
+<span class="nc" id="L52">                        name, jdbc, client -&gt; client.sql(sql).query(Double.class).single())</span>
+<span class="fc" id="L53">                .strongReference(true)</span>
+<span class="fc" id="L54">                .register(registry);</span>
+<span class="fc" id="L55">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Development Compose example validation",
+    "status": "PASS",
+    "exit": 0
+  },
+  {
+    "name": "Deployment Compose example validation",
+    "status": "PASS",
+    "exit": 0
+  },
+  {
+    "name": "Frontend artifact structure",
+    "status": "PASS",
+    "javascript": 24,
+    "source_maps": 0
+  },
+  {
+    "name": "Built frontend credential string check",
+    "status": "PASS",
+    "matches": 0
+  },
+  {
+    "name": "Docker daemon access",
+    "status": "BLOCKED",
+    "exit": 1,
+    "detail": "named pipe access denied"
+  }
+]
