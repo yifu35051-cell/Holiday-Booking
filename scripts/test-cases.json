@@ -2314,6 +2314,18 @@
       ],
       "coverageNote": "\u5df2\u7f16\u5199\uff0c\u672a\u6267\u884c\uff1b\u5b9e\u9645\u7ed3\u679c\u7531Test-Backend.ps1\u6267\u884c\u540e\u66f4\u65b0\u3002"
     },
+    "com.holidaybooking.backend.mail.EmailAdapterTest#explicitSmtpRejectionsAreDifferentFromAmbiguousDelivery": {
+      "id": "EA-004",
+      "title": "DirectMail rejection versus uncertain submission",
+      "level": "unit/SMTP adapter",
+      "roles": ["System"],
+      "fixture": "Mock JavaMailSender returning nested Angus Mail transport exceptions",
+      "input": {"replies": ["RCPT 450", "RCPT 550", "DATA completion 451", "QUIT 421", "socket read timeout"]},
+      "steps": ["Send one test message per simulated response"],
+      "output": "RETRY, FAILED, RETRY, UNKNOWN, UNKNOWN",
+      "checks": ["Only proved temporary non-acceptance is retried", "QUIT and timeouts do not automatically send again"],
+      "coverageNote": "No message is transmitted. Real SMTP acceptance and receipt are checked in P3."
+    },
     "com.holidaybooking.backend.payment.SandboxProtocolTest#callbackRejectsTamperingAndStaleEvents": {
       "id": "WP-001",
       "title": "callbackRejectsTamperingAndStaleEvents",
@@ -2331,7 +2343,8 @@
         "mutations": [
           "body whitespace",
           "signature=not-hex",
-          "timestamp T0-301s"
+          "timestamp T0-301s and T0+301s",
+          "previous key configured and then removed"
         ]
       },
       "steps": [
@@ -2339,7 +2352,7 @@
       ],
       "output": "Only original fresh signature is accepted",
       "checks": [
-        "Only original fresh signature is accepted"
+        "Only fresh authentic bytes are accepted; previous key works during rotation only"
       ],
       "coverageNote": "HTTP contract uses an in-process server; deployed WireMock/MySQL E2E remains separate."
     },
@@ -2358,14 +2371,15 @@
           29999,
           30000
         ],
-        "concurrentProbes": 2
+        "concurrentProbes": 2,
+        "lateResultFromOpenCircuit": true
       },
       "steps": [
         "Execute Java case; inspect assertions and results evidence"
       ],
       "output": "Open for 30 seconds; exactly one half-open probe; successful probe closes circuit",
       "checks": [
-        "Open for 30 seconds; exactly one half-open probe; successful probe closes circuit"
+        "Open for 30 seconds; exactly one half-open probe; stale success does not close circuit"
       ],
       "coverageNote": "HTTP contract uses an in-process server; deployed WireMock/MySQL E2E remains separate."
     },
@@ -2387,17 +2401,44 @@
             "operation": "create",
             "outTradeNo": "HB999",
             "decision": "ACCEPTED"
-          }
+          },
+          "4097 bytes",
+          "valid JSON body stalls after sending headers",
+          "matching ACCEPTED"
         ]
       },
       "steps": [
         "Execute Java case; inspect assertions and results evidence"
       ],
-      "output": "Both fail with DomainException; no ledger interaction",
+      "output": "Bad responses fail before ledger access; matching ACCEPTED reaches it once",
       "checks": [
-        "Both fail with DomainException; no ledger interaction"
+        "Bad responses fail before ledger access; matching ACCEPTED reaches it once"
       ],
       "coverageNote": "HTTP contract uses an in-process server; deployed WireMock/MySQL E2E remains separate."
+    },
+    "com.holidaybooking.backend.payment.SandboxProtocolTest#callbackBoundsBodyAndAuthenticatesBeforeParsing": {
+      "id": "WP-004",
+      "title": "Callback byte limit and signature before parsing",
+      "level": "unit/HTTP contract",
+      "roles": ["System"],
+      "fixture": "Fixed clock and a mocked PaymentService",
+      "input": {"trade": "HB123", "variants": ["valid UTF-8", "tampered bytes", "numeric trade", "malformed JSON", "1025 bytes"]},
+      "steps": ["Sign exact bytes and call the callback handler with a mock servlet request"],
+      "output": "Invalid requests rejected; only valid signed callback reaches reconciliation",
+      "checks": ["Tampered bytes yield CALLBACK_SIGNATURE", "Wrong JSON type, malformed JSON and oversized body yield CALLBACK_CONTRACT", "Exactly one reconciliation call for HB123"],
+      "coverageNote": "Full callback proxy and durable event require P3."
+    },
+    "com.holidaybooking.backend.payment.SandboxProtocolTest#walletPinProtectionPreservesLegacyAndBindsAccount": {
+      "id": "WP-005",
+      "title": "Wallet PIN pepper and legacy hash compatibility",
+      "level": "unit",
+      "roles": ["System"],
+      "fixture": "BCrypt with test-only low cost and two synthetic peppers",
+      "input": {"user": 7, "pin": "123456", "wrongPin": "123457", "wrongUser": 8},
+      "steps": ["Encode legacy and protected hashes, then verify each account, PIN and key combination"],
+      "output": "Legacy compatible and flagged for upgrade; protected value requires correct account, PIN and key",
+      "checks": ["Legacy hash still verifies", "Protected hash fits existing column", "Wrong account and PIN are rejected", "Previous key permits upgrade", "Missing matching key fails closed"],
+      "coverageNote": "Offline regression; P3 uses the production BCrypt cost and a random private pepper."
     },
     "com.holidaybooking.backend.shared.DesignBoundaryTest#roundedZeroQuoteCannotCreatePayment": {
       "id": "DB-001",

@@ -8,6 +8,8 @@ param(
     [string[]] $Modules,
     [ValidateSet('All', 'Modules', 'Integrated')]
     [string] $Stage = 'All',
+    [ValidateSet('All', 'Unit', 'Api', 'Integration')]
+    [string] $Dimension = 'All',
     [ValidateSet('All', 'Guest', 'Customer', 'Staff', 'Admin', 'System')]
     [string] $Role = 'All',
     [switch] $List,
@@ -48,6 +50,9 @@ $catalog = @(
 $integratedKeys = @('MembershipPaid', 'Integration', 'Changes', 'SandboxPayment', 'MySql')
 $catalog = @($catalog | Where-Object { $_.Key -notin $integratedKeys }) +
     @($catalog | Where-Object { $_.Key -in $integratedKeys })
+$unitClasses = @('DomainRulesTest', 'DesignBoundaryTest', 'PaymentRulesTest', 'AlipaySignatureTest', 'EmailAdapterTest', 'SandboxProtocolTest')
+$apiClasses = @('ApiSecurityTest', 'ManagementApiTest', 'SandboxWalletApiTest')
+$standaloneClasses = @('integration.ChannelCircuitAcceptanceTest', 'integration.RemainingApiIntegrationTest', 'mail.SmtpTransportFailureTest')
 
 function Show-Modules {
     Write-Host '模块编号 / 标识 / 功能：'
@@ -59,6 +64,7 @@ function Show-Modules {
         Write-Host ('{0,2}. {1,-16} {2}：{3}' -f ($i + 1), $catalog[$i].Key, $catalog[$i].Name, $catalog[$i].Scope)
     }
     Write-Host 'All = 先单模块再集成；Core = 核心六模块；-Stage Modules/Integrated = 仅指定阶段。'
+    Write-Host '-Dimension Unit/Api/Integration 可按测试维度筛选。'
     Write-Host '-Role Customer/Staff/Admin/Guest/System 可按用例归属筛选；System不是账户角色。'
 }
 
@@ -68,6 +74,8 @@ function Read-Cases {
     $usedSpecKeys = @{}
     $caseIds = @{}
     $registered = @($catalog | ForEach-Object { $_.Classes } | ForEach-Object { $package + $_ })
+    # Test-RemainingBackend.ps1 owns the additional channel and API suites.
+    $registered += @($standaloneClasses | ForEach-Object { $package + $_ })
     foreach ($file in Get-ChildItem -LiteralPath $sourceRoot -Recurse -Filter '*.java') {
         $content = [IO.File]::ReadAllText($file.FullName)
         if ($content -match '@Test\b') {
@@ -78,12 +86,19 @@ function Read-Cases {
             }
         }
     }
-    $pattern = '(?s)@CaseSpec\(\s*input\s*=\s*"(?<input>(?:\\.|[^"\\])*)"\s*,\s*expected\s*=\s*"(?<expected>(?:\\.|[^"\\])*)"\s*\)\s*(?:protected\s+|public\s+)?void\s+(?<method>\w+)\s*\('
+    # Java formatting may split a long annotation value into concatenated literals.
+    $javaText = '"(?:\\.|[^"\\])*"(?:\s*\+\s*"(?:\\.|[^"\\])*")*'
+    $pattern = '(?s)@CaseSpec\(\s*input\s*=\s*' + $javaText +
+        '\s*,\s*expected\s*=\s*' + $javaText +
+        '\s*\)\s*(?:protected\s+|public\s+)?void\s+(?<method>\w+)\s*\('
     foreach ($module in $catalog) {
         foreach ($class in $module.Classes) {
             # MySQL 类继承 BookingServiceTest：说明和断言使用同一来源。
             $sourceClass = if ($module.Key -eq 'MySql') { 'booking.BookingServiceTest' } else { $class }
             $relativePath = ($package + $sourceClass).Replace('.', '/') + '.java'
+            $shortClass = ($class -split '\.')[-1]
+            $dimension = if ($shortClass -in $unitClasses) { 'unit' }
+                elseif ($shortClass -in $apiClasses) { 'api' } else { 'integration' }
             $source = [IO.File]::ReadAllText((Join-Path $sourceRoot $relativePath))
             $matches = [regex]::Matches($source, $pattern)
             $testCount = [regex]::Matches($source, '@Test\b').Count
@@ -104,11 +119,10 @@ function Read-Cases {
                 $caseIds[$caseId] = $true
                 [pscustomobject]@{
                     Module = $module.Key
+                    Dimension = $dimension
                     Class = $package + $class
                     Source = 'backend/src/test/java/' + $relativePath
                     Method = $match.Groups['method'].Value
-                    Input = [regex]::Unescape($match.Groups['input'].Value)
-                    Expected = [regex]::Unescape($match.Groups['expected'].Value)
                     Specification = $spec
                     CaseId = $caseId
                 }
@@ -228,7 +242,7 @@ function Write-CaseDocument {
         '~~~', '',
         'Use -List to list modules, -PrepareOnly to generate pending case tables. Real DirectMail validation is separate and opt-in.', '',
         "当前记录：$RunLabel。", '',
-        '执行后自动更新两份用例表的实际结果，未选模块显示未执行。本次日志、逐类完整报告及两份表的快照保存在results/java-时间戳/，历史记录保留。单模块失败后仍会继续其他所选模块。', '',
+        '执行后自动更新两份用例表的实际结果，未选模块显示未执行。日志和快照保存在对应维度的 backend-modules/latest，历史压缩保留。单模块失败后仍会继续其他所选模块。', '',
         '退出码：0=全部所选用例通过；1=构建/测试/报告异常；2=存在跳过或中止。-PrepareOnly会重置当前用例表，历史results不受影响。'
     )
     [IO.File]::WriteAllLines($documentPath, $index, $utf8)
@@ -243,7 +257,7 @@ if ($PrepareOnly) {
     exit 0
 }
 
-if (-not $Modules -and ($Stage -ne 'All' -or $Role -ne 'All')) { $Modules = @('All') }
+if (-not $Modules -and ($Stage -ne 'All' -or $Role -ne 'All' -or $Dimension -ne 'All')) { $Modules = @('All') }
 if (-not $Modules) {
     Show-Modules
     $Modules = @(Read-Host '请输入模块编号/标识（逗号分隔），或 All/Core；输入 Q 退出')
@@ -275,96 +289,140 @@ foreach ($key in @($selected.Keys)) {
 }
 if ($selected.Count -eq 0) { throw '当前模块选择与阶段没有交集，请检查 -Modules 与 -Stage。' }
 $selectedCases = @($cases | Where-Object {
-    $selected.ContainsKey($_.Module) -and ($Role -eq 'All' -or $Role -in $_.Specification.roles)
+    $selected.ContainsKey($_.Module) -and ($Role -eq 'All' -or $Role -in $_.Specification.roles) -and
+        ($Dimension -eq 'All' -or $Dimension -eq $_.Dimension)
 })
-if ($selectedCases.Count -eq 0) { throw '当前选择没有该角色的用例，请检查 -Modules、-Stage 和 -Role。' }
+if ($selectedCases.Count -eq 0) { throw '当前选择没有匹配用例，请检查 -Modules、-Stage、-Dimension 和 -Role。' }
 
 $runId = 'java-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
-$runRoot = Join-Path $projectRoot "results/$runId"
-[IO.Directory]::CreateDirectory($runRoot) | Out-Null
+$resultTool = Join-Path $projectRoot 'scripts/test_result_paths.py'
+# Compile once per run in a fresh directory. Incremental Maven builds can retain deleted
+# classes under target/classes, and Spring can still discover those obsolete components.
+$buildRoot = Join-Path $projectRoot "backend/target/test-runs/$runId"
 $exitCode = 0
-$runEntries = @()
-Write-CaseDocument $cases $evidence $states "$runId（准备执行）"
+$resultRuns = [ordered]@{}
+try {
+    Write-CaseDocument $cases $evidence $states "$runId（准备执行）"
 
-foreach ($module in $catalog) {
-    if (-not $selected.ContainsKey($module.Key)) { continue }
-    $expectedCases = @($selectedCases | Where-Object Module -eq $module.Key)
-    if ($expectedCases.Count -eq 0) { continue }
-    $moduleRoot = Join-Path $runRoot $module.Key
-    [IO.Directory]::CreateDirectory($moduleRoot) | Out-Null
-    $log = Join-Path $moduleRoot 'console.log'
-    # 方法级选择防止选择STAFF时连带执行同一类中无关的顾客/管理员用例。
-    $classes = ($expectedCases | Group-Object Class | ForEach-Object {
-        $_.Name + '#' + (($_.Group | ForEach-Object { $_.Method }) -join '+')
-    }) -join ','
-    $arguments = @('-B', '-f', (Join-Path $projectRoot 'backend/pom.xml')) + $MavenOptions
-    $arguments += "-Dtest.results.directory=$moduleRoot"
-    if ($module.Key -eq 'MySql') {
-        $arguments += @("-Dit.test=$classes", 'test-compile', 'failsafe:integration-test', 'failsafe:verify')
-    } else {
-        $arguments += @("-Dtest=$classes", 'test')
-    }
-    Write-Host "`n===== $($module.Key)：$($module.Name) ====="
-    $nativeExit = 1
-    try {
-        # Windows PowerShell 将本机 stderr 包装为 ErrorRecord；由退出码判定构建结果。
-        $ErrorActionPreference = 'Continue'
-        & (Join-Path $projectRoot 'backend/mvnw.cmd') @arguments 2>&1 |
-            ForEach-Object { $line = $_.ToString(); Write-Host $line; $line } |
-            Out-File -FilePath $log -Encoding utf8
-        $nativeExit = $LASTEXITCODE
-    } catch {
-        $_ | Out-File -FilePath $log -Encoding utf8 -Append
-        Write-Warning "模块启动失败：$_"
-    } finally {
-        $ErrorActionPreference = 'Stop'
-    }
-    $moduleResults = @()
-    try {
-        foreach ($file in @(Get-ChildItem -LiteralPath $moduleRoot -Recurse -Filter results.json)) {
-            $data = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($entry in $data.cases) {
-                $evidence[$entry.testClass + '#' + $entry.method] = $entry
-                $moduleResults += $entry
+    foreach ($module in $catalog) {
+        if (-not $selected.ContainsKey($module.Key)) { continue }
+        $moduleCases = @($selectedCases | Where-Object Module -eq $module.Key)
+        foreach ($group in ($moduleCases | Group-Object Dimension)) {
+            $expectedCases = @($group.Group)
+            $resultKey = "$($group.Name)/backend-modules/$($module.Key)/latest"
+            $moduleRoot = Join-Path $projectRoot "results/$resultKey"
+            & python $resultTool begin $resultKey $runId | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "无法准备测试结果目录：$moduleRoot" }
+            $resultRuns[$resultKey] = $moduleRoot
+            $log = Join-Path $moduleRoot 'console.log'
+            # 方法级选择防止选择STAFF时连带执行同一类中无关的顾客/管理员用例。
+            $classes = ($expectedCases | Group-Object Class | ForEach-Object {
+                $_.Name + '#' + (($_.Group | ForEach-Object { $_.Method }) -join '+')
+            }) -join ','
+            $arguments = @('-B', '-f', (Join-Path $projectRoot 'backend/pom.xml')) + $MavenOptions
+            $arguments += @("-Dbackend.build.directory=$buildRoot", "-Dtest.results.directory=$moduleRoot")
+            if ($module.Key -eq 'MySql') {
+                $arguments += @("-Dit.test=$classes", 'test-compile', 'failsafe:integration-test', 'failsafe:verify')
+            } else {
+                $arguments += @("-Dtest=$classes", 'test')
             }
+            Write-Host "`n===== $($module.Key) / $($group.Name)：$($module.Name) ====="
+            $nativeExit = 1
+            try {
+                # Windows PowerShell 将本机 stderr 包装为 ErrorRecord；由退出码判定构建结果。
+                $ErrorActionPreference = 'Continue'
+                & (Join-Path $projectRoot 'backend/mvnw.cmd') @arguments 2>&1 |
+                    ForEach-Object { $line = $_.ToString(); Write-Host $line; $line } |
+                    Out-File -FilePath $log -Encoding utf8
+                $nativeExit = $LASTEXITCODE
+            } catch {
+                $_ | Out-File -FilePath $log -Encoding utf8 -Append
+                Write-Warning "模块启动失败：$_"
+            } finally {
+                $ErrorActionPreference = 'Stop'
+            }
+            $moduleResults = @()
+            $passed = @()
+            $missing = @()
+            $failed = @()
+            $setupFailed = @()
+            $skipped = @()
+            try {
+                $reportsFolder = if ($module.Key -eq 'MySql') { 'failsafe-reports' } else { 'surefire-reports' }
+                $reportRoot = Join-Path $buildRoot $reportsFolder
+                foreach ($class in ($expectedCases | Select-Object -ExpandProperty Class -Unique)) {
+                    $reportFile = Join-Path $reportRoot "TEST-$class.xml"
+                    if (Test-Path -LiteralPath $reportFile) {
+                        Copy-Item -LiteralPath $reportFile -Destination $moduleRoot
+                    }
+                }
+                foreach ($file in @(Get-ChildItem -LiteralPath $moduleRoot -Recurse -Filter results.json)) {
+                    $data = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+                    foreach ($entry in $data.cases) {
+                        $evidence[$entry.testClass + '#' + $entry.method] = $entry
+                        $moduleResults += $entry
+                    }
+                }
+                $missing = @($expectedCases | Where-Object { -not $evidence.ContainsKey($_.Class + '#' + $_.Method) })
+                $passed = @($moduleResults | Where-Object status -eq 'PASSED')
+                $failed = @($moduleResults | Where-Object status -eq 'FAILED')
+                $setupFailed = @($moduleResults | Where-Object status -eq 'SETUP_FAILED')
+                $skipped = @($moduleResults | Where-Object { $_.status -in @('SKIPPED', 'ABORTED') })
+                if ($nativeExit -ne 0 -or $missing.Count -gt 0 -or $failed.Count -gt 0 -or $setupFailed.Count -gt 0) {
+                    $states[$module.Key] = "异常：Maven退出码=$nativeExit；通过=$($passed.Count)；初始化错误=$($setupFailed.Count)；用例失败=$($failed.Count)；未报告=$($missing.Count)"
+                    $exitCode = 1
+                } elseif ($skipped.Count -gt 0) {
+                    $states[$module.Key] = "存在跳过/中止：$($skipped.Count) 项"
+                    if ($exitCode -eq 0) { $exitCode = 2 }
+                } else {
+                    $states[$module.Key] = "PASSED：$($moduleResults.Count) 项"
+                }
+            } catch {
+                $states[$module.Key] = "报告读取失败：$($_.Exception.Message)"
+                $exitCode = 1
+            }
+            Write-Host "$($module.Key)：$($states[$module.Key])；日志：$log"
+            foreach ($case in $expectedCases) { $states[$case.Class + '#' + $case.Method] = $states[$module.Key] }
+            $runEntry = [pscustomobject]@{
+                runId = $runId
+                module = $module.Key
+                dimension = $group.Name
+                mavenExitCode = $nativeExit
+                status = $states[$module.Key]
+                log = 'console.log'
+                counts = @{
+                    selected = $expectedCases.Count
+                    passed = $passed.Count
+                    setupFailed = $setupFailed.Count
+                    failed = $failed.Count
+                    skippedOrAborted = $skipped.Count
+                    unreported = $missing.Count
+                }
+            }
+            $runEntry | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $moduleRoot 'run.json') -Encoding UTF8
         }
-        $missing = @($expectedCases | Where-Object { -not $evidence.ContainsKey($_.Class + '#' + $_.Method) })
-        $failed = @($moduleResults | Where-Object { $_.status -in @('FAILED', 'SETUP_FAILED') })
-        $skipped = @($moduleResults | Where-Object { $_.status -in @('SKIPPED', 'ABORTED') })
-        if ($nativeExit -ne 0 -or $missing.Count -gt 0 -or $failed.Count -gt 0) {
-            $states[$module.Key] = "异常：Maven退出码=$nativeExit；未报告=$($missing.Count)；失败=$($failed.Count)"
-            $exitCode = 1
-        } elseif ($skipped.Count -gt 0) {
-            $states[$module.Key] = "存在跳过/中止：$($skipped.Count) 项"
-            if ($exitCode -eq 0) { $exitCode = 2 }
-        } else {
-            $states[$module.Key] = "PASSED：$($moduleResults.Count) 项"
-        }
-    } catch {
-        $states[$module.Key] = "报告读取失败：$($_.Exception.Message)"
-        $exitCode = 1
     }
-    Write-Host "$($module.Key)：$($states[$module.Key])；日志：$log"
-    foreach ($case in $expectedCases) { $states[$case.Class + '#' + $case.Method] = $states[$module.Key] }
-    $runEntries += [pscustomobject]@{ module = $module.Key; mavenExitCode = $nativeExit; status = $states[$module.Key]; log = $log }
     Write-CaseDocument $cases $evidence $states $runId
-    $indexSnapshot = [IO.File]::ReadAllText($documentPath).Replace(
-        '(../README.md#roles)', '(../../docs/README.md#roles)').Replace(
-        '(01-单模块测试.md)', '(testing/01-单模块测试.md)').Replace(
-        '(02-集成测试.md)', '(testing/02-集成测试.md)')
-    [IO.File]::WriteAllText((Join-Path $runRoot '测试说明与实际输出.md'), $indexSnapshot, $utf8)
-    $snapshotDirectory = Join-Path $runRoot 'testing'
-    [IO.Directory]::CreateDirectory($snapshotDirectory) | Out-Null
-    foreach ($fileName in @('01-单模块测试.md', '02-集成测试.md')) {
-        $snapshot = [IO.File]::ReadAllText((Join-Path $projectRoot "docs/testing/$fileName"))
-        # 快照多一层results目录，保持源码链接和返回入口仍可点击。
-        $snapshot = $snapshot.Replace('(../../backend/', '(../../../backend/').Replace(
-            '(README.md)', '(../测试说明与实际输出.md)').Replace(
-            '(../README.md#roles)', '(../../../docs/README.md#roles)')
-        [IO.File]::WriteAllText((Join-Path $snapshotDirectory $fileName), $snapshot, $utf8)
+    foreach ($runRoot in $resultRuns.Values) {
+        $indexSnapshot = [IO.File]::ReadAllText($documentPath).Replace(
+            '(../README.md#roles)', '(../../../../../docs/README.md#roles)').Replace(
+            '(01-单模块测试.md)', '(testing/01-单模块测试.md)').Replace(
+            '(02-集成测试.md)', '(testing/02-集成测试.md)')
+        [IO.File]::WriteAllText((Join-Path $runRoot '测试说明与实际输出.md'), $indexSnapshot, $utf8)
+        $snapshotDirectory = Join-Path $runRoot 'testing'
+        [IO.Directory]::CreateDirectory($snapshotDirectory) | Out-Null
+        foreach ($fileName in @('01-单模块测试.md', '02-集成测试.md')) {
+            $snapshot = [IO.File]::ReadAllText((Join-Path $projectRoot "docs/testing/$fileName"))
+            # 快照多一层results目录，保持源码链接和返回入口仍可点击。
+            $snapshot = $snapshot.Replace('(../../backend/', '(../../../../../../backend/').Replace(
+                '(README.md)', '(../测试说明与实际输出.md)').Replace(
+                '(../README.md#roles)', '(../../../../../../docs/README.md#roles)')
+            [IO.File]::WriteAllText((Join-Path $snapshotDirectory $fileName), $snapshot, $utf8)
+        }
+        Write-Host "结果目录：$runRoot"
     }
-    $runEntries | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runRoot 'run.json') -Encoding UTF8
+    Write-Host "统一说明已更新：$documentPath"
+} finally {
+    foreach ($active in $resultRuns.Keys) { & python $resultTool finish $active $runId }
 }
-Write-Host "`n结果目录：$runRoot"
-Write-Host "统一说明已更新：$documentPath"
 exit $exitCode

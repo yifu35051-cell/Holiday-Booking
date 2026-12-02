@@ -29,7 +29,8 @@ function Read-LocalConfiguration {
     $allowedKeys = @(
         'MYSQL_ROOT_PASSWORD', 'MYSQL_PASSWORD', 'MYSQL_PORT',
         'SERVER_PORT', 'BOOTSTRAP_ADMIN_EMAIL', 'BOOTSTRAP_ADMIN_PASSWORD',
-        'WIREMOCK_BASE_URL', 'WIREMOCK_PORT', 'WIREMOCK_CALLBACK_SECRET', 'TRUSTED_EDGE_SECRET',
+        'WIREMOCK_BASE_URL', 'WIREMOCK_PORT', 'WIREMOCK_CALLBACK_SECRET', 'TRUSTED_EDGE_SECRET', 'WALLET_PIN_PEPPER',
+        'WIREMOCK_CALLBACK_PREVIOUS_SECRET', 'WALLET_PIN_PREVIOUS_PEPPER',
         'PAYMENT_MODE', 'EMAIL_MODE', 'JOBS_ENABLED', 'MAIL_HEALTH_ENABLED',
         'ALIPAY_APP_ID', 'ALIPAY_PRIVATE_KEY', 'ALIPAY_PUBLIC_KEY', 'ALIPAY_SELLER_ID', 'ALIPAY_NOTIFY_URL',
         'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM',
@@ -43,6 +44,9 @@ function Read-LocalConfiguration {
         BOOTSTRAP_ADMIN_EMAIL = ''
         BOOTSTRAP_ADMIN_PASSWORD = ''
         WIREMOCK_BASE_URL = 'http://127.0.0.1:9090'; WIREMOCK_PORT = '9090'; WIREMOCK_CALLBACK_SECRET = ''; TRUSTED_EDGE_SECRET = ''
+        WALLET_PIN_PEPPER = ''
+        WIREMOCK_CALLBACK_PREVIOUS_SECRET = ''
+        WALLET_PIN_PREVIOUS_PEPPER = ''
         PAYMENT_MODE = 'disabled'
         EMAIL_MODE = 'disabled'
         JOBS_ENABLED = 'false'
@@ -124,6 +128,11 @@ function Read-LocalConfiguration {
         }
         if ($config.WIREMOCK_CALLBACK_SECRET.Length -lt 32 -or $config.WIREMOCK_CALLBACK_SECRET -like 'REPLACE_*') { throw 'Set WIREMOCK_CALLBACK_SECRET to a random secret of at least 32 characters.' }
     }
+    foreach ($key in @('WALLET_PIN_PEPPER', 'WALLET_PIN_PREVIOUS_PEPPER')) {
+        if ($config[$key] -and $config[$key] -notmatch '^[0-9a-fA-F]{64}$') {
+            throw "$key must contain 64 hex digits."
+        }
+    }
     if ($config.EMAIL_MODE -cnotin @('disabled', 'log', 'smtp')) { throw 'Unsupported EMAIL_MODE.' }
     if ($config.REMINDER_DAYS -notmatch '^(1|3|3,1|1,3)$') { throw "REMINDER_DAYS must be '1', '3', '3,1' or '1,3'." }
     $dailyLimit = 0
@@ -143,7 +152,12 @@ function Read-LocalConfiguration {
     }
     if ($config.EMAIL_MODE -eq 'smtp') {
         $required += @('MAIL_HOST', 'MAIL_FROM')
-        if ($config.MAIL_SMTP_AUTH -eq 'true') { $required += @('MAIL_USERNAME', 'MAIL_PASSWORD') }
+        if ($config.MAIL_SMTP_AUTH -eq 'true') {
+            $required += @('MAIL_USERNAME', 'MAIL_PASSWORD')
+            if ($config.MAIL_SSL_ENABLE -ne 'true' -and $config.MAIL_STARTTLS -ne 'true') {
+                throw 'Authenticated SMTP requires TLS or required STARTTLS.'
+            }
+        }
     }
     foreach ($key in $required) {
         if ([string]::IsNullOrWhiteSpace($config[$key]) -or $config[$key] -like 'REPLACE_WITH_*') { throw "$key must be configured for the selected channel." }

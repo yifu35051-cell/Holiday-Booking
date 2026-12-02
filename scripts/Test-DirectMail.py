@@ -50,10 +50,17 @@ def masked(address):
 
 
 def run(args):
+    from test_result_paths import result_run
+
+    mode = 'delivery' if args.recipient else 'connection'
+    with result_run(f'integration/directmail/{mode}/latest') as output:
+        return run_probe(args, output / 'report.json')
+
+
+def run_probe(args, report_path):
     now = datetime.now(timezone.utc)
     stamp = now.strftime("%Y%m%dT%H%M%S%fZ")
     report = {"timeUtc": now.isoformat(), "steps": [], "deliveryConfirmed": False}
-    report_path = ROOT / "results" / f"directmail-{stamp}.json"
     stage = "CONFIG"
     client = None
 
@@ -80,6 +87,13 @@ def run(args):
                                parseaddr(args.recipient)[1] != args.recipient or
                                "@" not in args.recipient):
             raise ValueError("Recipient must be one plain email address")
+        allowed = {
+            address.strip().casefold()
+            for address in config.get("MAIL_RECIPIENT_ALLOWLIST", "").split(",")
+            if address.strip()
+        }
+        if args.recipient and allowed and args.recipient.casefold() not in allowed:
+            raise ValueError("Recipient is outside the configured test allowlist")
         report.update({"host": host, "port": port, "sender": masked(sender),
                        "recipient": masked(args.recipient) if args.recipient else None,
                        "mode": "send-one" if args.recipient else "authentication-only"})
