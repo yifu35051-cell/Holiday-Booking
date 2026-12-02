@@ -8,8 +8,9 @@ Vue 3 + Spring Boot + MySQL 的酒店预订系统，提供顾客、员工和管�
 | [frontend](frontend/README.md) | Vue 三角色界面与运行方式 |
 | config | 开发/部署配置、Compose、WireMock 映射；真实 `.env` 不提交 |
 | scripts | 启动、测试、故障场景、备份与交付工具 |
-| docs | [支付与邮件](docs/支付与邮件部署.md)、[测试入口](docs/testing/README.md)、[整改审查](docs/design/Implementation-Review.md) |
-| results | 测试实际输出；历史结果不代表当前版本已验收 |
+| [design_reports](design_reports/README.md) | 按Appendix 2分层的设计正文素材、图源、CRC、数据字典与静态复核；无需先运行系统 |
+| docs | [支付与邮件](docs/支付与邮件部署.md)、[软件测试计划](docs/testing/测试计划.md)、[自动测试入口](docs/testing/README.md)、[整改审查](docs/design/Implementation-Review.md) |
+| [results](results/README.md) | 按六个测试维度存放报告、日志、截图与历史归档 |
 
 ## 开发运行
 
