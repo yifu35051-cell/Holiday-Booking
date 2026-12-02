@@ -34,7 +34,7 @@ async function installApi(page: Page, role: Role, initiallyLoggedIn = false) {
 for (const role of ['CUSTOMER', 'STAFF', 'ADMIN'] as const) {
   test(`${role} enters only its own workspace`, async ({ page }) => {
     await installApi(page, role)
-    await page.goto('/login/' + role.toLowerCase())
+    await page.goto('/login/' + role.toLowerCase(), { waitUntil: 'domcontentloaded' })
     await page.getByLabel('邮箱', { exact: true }).fill('person@holiday.test')
     await page.getByLabel('密码', { exact: true }).fill('test-password-123')
     await page.getByRole('button', { name: /登录.*空间/ }).click()
@@ -55,7 +55,7 @@ for (const role of ['CUSTOMER', 'STAFF', 'ADMIN'] as const) {
 
 test('wrong portal is rejected before showing a workspace', async ({ page }) => {
   await installApi(page, 'CUSTOMER')
-  await page.goto('/login/admin')
+  await page.goto('/login/admin', { waitUntil: 'domcontentloaded' })
   await page.getByLabel('邮箱', { exact: true }).fill('person@holiday.test')
   await page.getByLabel('密码', { exact: true }).fill('test-password-123')
   await page.getByRole('button', { name: /登录.*空间/ }).click()
@@ -65,7 +65,7 @@ test('wrong portal is rejected before showing a workspace', async ({ page }) => 
 
 test('typing an admin URL cannot elevate a customer session', async ({ page }) => {
   await installApi(page, 'CUSTOMER', true)
-  await page.goto('/admin/users')
+  await page.goto('/admin/users', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/customer$/)
   await expect(page.getByRole('link', { name: '账户与角色' })).toHaveCount(0)
 })

@@ -8,13 +8,16 @@ import com.holidaybooking.backend.payment.domain.*;
 import com.holidaybooking.backend.shared.application.*;
 import com.holidaybooking.backend.shared.config.BookingProperties;
 import com.holidaybooking.backend.shared.domain.*;
-import java.time.*;
-import java.util.*;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.*;
+import java.util.*;
 
 /** 支付流程编排器。数据库事务内准备与落账，事务外调用渠道，避免网络调用长期占用数据库锁。 */
 @Service
@@ -271,9 +274,14 @@ public class PaymentService {
                 tx.execute(
                         status -> {
                             var attempt = payments.byOutTradeNo(outTradeNo);
+                            if (attempt.getStatus() == PaymentAttempt.Status.SUCCEEDED
+                                    || attempt.getStatus() == PaymentAttempt.Status.EXCEPTION) {
+                                return null;
+                            }
                             return work(payments.order(attempt.getPaymentOrderId()), attempt);
                         });
-        requireProvider(Objects.requireNonNull(event));
+        if (event == null) return; // The signed event was already applied or recorded for review.
+        requireProvider(event);
         apply(event, gateway.query(event.command()));
     }
 
@@ -364,7 +372,7 @@ public class PaymentService {
     }
 
     /** 主动查询与到期关闭共用同一落账入口。 查询/关闭仍未知时保留占房，只有确认终态或从未发起交易时才允许释放。 */
-    public void reconcile(long id) {
+    public boolean reconcile(long id) {
         List<Work> work =
                 tx.execute(
                         transactionStatus -> {
@@ -374,8 +382,10 @@ public class PaymentService {
                                     .map(attempt -> work(order, attempt))
                                     .toList();
                         });
+        boolean healthy = true;
         for (Work item : Objects.requireNonNull(work)) {
             if (!compatible(item.provider())) {
+                healthy = false;
                 continue;
             }
             try {
@@ -393,7 +403,9 @@ public class PaymentService {
                     result = gateway.close(item.command());
                 }
                 apply(item, result);
+                healthy &= result.state() != PaymentGateway.State.UNKNOWN;
             } catch (RuntimeException ex) {
+                healthy = false;
                 log.warn("Payment reconciliation deferred attempt={}", item.attempt());
             }
         }
@@ -417,6 +429,7 @@ public class PaymentService {
                         }
                     }
                 });
+        return healthy;
     }
 
     @Scheduled(fixedDelayString = "${booking.job-delay-ms:60000}")
@@ -435,18 +448,9 @@ public class PaymentService {
                 if (!recovery.claim(recoveryKey, clock.instant())) continue;
                 boolean healthy = false, terminal = false;
                 try {
-                    reconcile(id);
+                    healthy = reconcile(id);
                     var snapshot = tx.execute(status -> payments.order(id));
                     terminal = snapshot.getStatus() != PaymentOrder.Status.PENDING;
-                    healthy =
-                            tx.execute(
-                                    status ->
-                                            payments.attempts(id).stream()
-                                                    .noneMatch(
-                                                            a ->
-                                                                    a.getStatus()
-                                                                            == PaymentAttempt.Status
-                                                                                    .UNKNOWN));
                 } catch (RuntimeException ex) {
                     log.warn("Payment recovery deferred order={}", id);
                 } finally {

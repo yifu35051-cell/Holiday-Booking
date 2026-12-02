@@ -2,15 +2,23 @@ package com.holidaybooking.backend.payment.infrastructure;
 
 import com.holidaybooking.backend.payment.domain.PaymentChannelException;
 import com.holidaybooking.backend.payment.domain.PaymentGateway;
-import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
-import java.util.Set;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.ObjectMapper;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.*;
 
 /**
  * WireMock controls the HTTP channel contract and faults; MySQL owns the simulated money. HTTP is
@@ -21,6 +29,8 @@ import tools.jackson.databind.ObjectMapper;
 @Primary
 @ConditionalOnProperty(name = "booking.payment-mode", havingValue = "wiremock")
 public class WireMockPaymentGateway implements PaymentGateway {
+    private static final int MAX_RESPONSE_BYTES = 4096;
+    private static final Duration RESPONSE_TIMEOUT = Duration.ofSeconds(4);
     private final PersistentSandboxGateway ledger;
     private final ObjectMapper json;
     private final URI base;
@@ -45,6 +55,7 @@ public class WireMockPaymentGateway implements PaymentGateway {
                 || base.getHost() == null
                 || base.getUserInfo() != null
                 || base.getQuery() != null
+                || base.getFragment() != null
                 || !(base.getPath().isEmpty() || base.getPath().equals("/"))) {
             throw new IllegalArgumentException("WIREMOCK_BASE_URL must be an HTTP origin");
         }
@@ -85,7 +96,8 @@ public class WireMockPaymentGateway implements PaymentGateway {
     private record Request(String operation, String outTradeNo) {}
 
     private void exchange(String operation, String trade) {
-        if (!circuit.acquire("wiremock"))
+        var permit = circuit.tryAcquire("wiremock");
+        if (permit == null)
             throw new PaymentChannelException(
                     PaymentChannelException.Reason.UNAVAILABLE,
                     "Payment channel circuit open; retry later");
@@ -94,18 +106,18 @@ public class WireMockPaymentGateway implements PaymentGateway {
         try {
             var request =
                     HttpRequest.newBuilder(base.resolve("/channel/" + operation))
-                            .timeout(Duration.ofSeconds(4))
+                            .timeout(RESPONSE_TIMEOUT)
                             .header("Content-Type", "application/json")
                             .POST(
                                     HttpRequest.BodyPublishers.ofString(
                                             json.writeValueAsString(new Request(operation, trade))))
                             .build();
-            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            var response = readPolicyResponse(request);
             if (Set.of(401, 403, 404).contains(response.statusCode()))
                 throw new PaymentChannelException(
                         PaymentChannelException.Reason.CONFIGURATION,
                         "Payment channel credentials or mappings need operator attention");
-            if (response.statusCode() != 200 || response.body().length() > 4096)
+            if (response.statusCode() != 200)
                 throw new PaymentChannelException(
                         PaymentChannelException.Reason.UNAVAILABLE,
                         "Payment sandbox unavailable; query the existing attempt before retrying");
@@ -135,13 +147,71 @@ public class WireMockPaymentGateway implements PaymentGateway {
             throw new PaymentChannelException(
                     PaymentChannelException.Reason.UNAVAILABLE,
                     "Payment sandbox request interrupted");
-        } catch (java.io.IOException exception) {
+        } catch (IOException exception) {
             throw new PaymentChannelException(
                     PaymentChannelException.Reason.UNAVAILABLE,
                     "Payment sandbox connection failed; refresh the existing attempt");
         } finally {
-            circuit.complete("wiremock", healthy);
+            circuit.complete(permit, healthy);
             circuit.duration("wiremock", System.nanoTime() - started);
+        }
+    }
+
+    private HttpResponse<byte[]> readPolicyResponse(HttpRequest request)
+            throws InterruptedException, IOException {
+        var pending = client.sendAsync(request, response -> new BoundedPolicyBody());
+        try {
+            // Keep the deadline in force while collecting the body, even after headers arrive.
+            return pending.get(RESPONSE_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (ExecutionException | TimeoutException failure) {
+            pending.cancel(true);
+            throw new IOException("WireMock policy response could not be read", failure);
+        } catch (InterruptedException interrupted) {
+            pending.cancel(true);
+            throw interrupted;
+        }
+    }
+
+    private static final class BoundedPolicyBody implements HttpResponse.BodySubscriber<byte[]> {
+        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        private final CompletableFuture<byte[]> result = new CompletableFuture<>();
+        private Flow.Subscription subscription;
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return result;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            subscription.request(1);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> chunk) {
+            for (ByteBuffer buffer : chunk) {
+                if (buffer.remaining() > MAX_RESPONSE_BYTES - bytes.size()) {
+                    result.completeExceptionally(
+                            new IOException("WireMock policy body exceeded limit"));
+                    subscription.cancel();
+                    return;
+                }
+                byte[] part = new byte[buffer.remaining()];
+                buffer.get(part);
+                bytes.writeBytes(part);
+            }
+            subscription.request(1);
+        }
+
+        @Override
+        public void onError(Throwable failure) {
+            result.completeExceptionally(failure);
+        }
+
+        @Override
+        public void onComplete() {
+            result.complete(bytes.toByteArray());
         }
     }
 }

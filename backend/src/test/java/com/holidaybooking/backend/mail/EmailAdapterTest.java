@@ -1,6 +1,7 @@
 package com.holidaybooking.backend.mail;
 
 import static com.holidaybooking.backend.support.TestEvidence.*;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -8,10 +9,18 @@ import com.holidaybooking.backend.mail.domain.EmailSender;
 import com.holidaybooking.backend.mail.infrastructure.ConfiguredEmailSender;
 import com.holidaybooking.backend.shared.config.BookingProperties;
 import com.holidaybooking.backend.support.*;
-import java.util.List;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.junit.jupiter.api.*;
 import org.springframework.mail.*;
 import org.springframework.mail.javamail.JavaMailSender;
+
+import java.util.List;
+import java.util.Map;
 
 /** 验证邮件适配器分支；SMTP transport 使用 Mockito，不进行真实网络投递。 */
 @Tag("channels")
@@ -92,5 +101,39 @@ class EmailAdapterTest {
         assertThat(actual(message.getTo())).containsExactly("staff@qq.com");
         assertThat(actual(message.getSubject())).isEqualTo("Question");
         assertThat(actual(message.getText())).isEqualTo("Hello");
+    }
+
+    @Test
+    @CaseSpec(
+            input = "4xx, 5xx, QUIT error and post-DATA timeout wrapped in Spring Mail exceptions",
+            expected =
+                    "Temporary refusal retries, permanent refusal fails, ambiguous submission"
+                        + " remains UNKNOWN")
+    void explicitSmtpRejectionsAreDifferentFromAmbiguousDelivery() throws Exception {
+        settings.setEmailMode("smtp");
+        settings.setEmailFrom("sender@qq.com");
+        var recipient = new InternetAddress("guest@qq.com");
+        expectOutcome(
+                new SMTPAddressFailedException(recipient, "RCPT TO:<test>", 450, "test"),
+                EmailSender.Outcome.RETRY);
+        expectOutcome(
+                new SMTPAddressFailedException(recipient, "RCPT TO:<test>", 550, "test"),
+                EmailSender.Outcome.FAILED);
+        expectOutcome(
+                new SMTPSendFailedException(".", 451, "test", null, null, null, null),
+                EmailSender.Outcome.RETRY);
+        expectOutcome(
+                new SMTPSendFailedException("QUIT", 421, "test", null, null, null, null),
+                EmailSender.Outcome.UNKNOWN);
+        expectOutcome(
+                new MessagingException("test", new java.net.SocketTimeoutException("test")),
+                EmailSender.Outcome.UNKNOWN);
+    }
+
+    private void expectOutcome(Exception transportFailure, EmailSender.Outcome expected) {
+        doThrow(new MailSendException(Map.of("fixture", transportFailure)))
+                .when(transport)
+                .send(any(SimpleMailMessage.class));
+        assertThat(actual(adapter.sendMessage(message).outcome())).isEqualTo(expected);
     }
 }

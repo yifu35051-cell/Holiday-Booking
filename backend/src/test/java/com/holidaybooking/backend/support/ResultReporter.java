@@ -5,11 +5,12 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.support.descriptor.MethodSource;
 import org.junit.platform.launcher.*;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 按运行生成逐类及汇总报告；整个类因 Docker 不可用而跳过时也记录 SKIPPED。 */
@@ -33,16 +34,8 @@ public class ResultReporter implements TestExecutionListener {
         plan = testPlan;
         startedAt = Instant.now().toString();
         String phase = System.getProperty("test.report.phase", "tests");
-        String run =
-                DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")
-                                .withZone(ZoneId.of("Asia/Shanghai"))
-                                .format(Instant.now())
-                        + "-"
-                        + phase
-                        + "-"
-                        + UUID.randomUUID().toString().substring(0, 8);
         runDirectory =
-                Path.of(System.getProperty("test.results.directory", "results")).resolve(run);
+                Path.of(System.getProperty("test.results.directory", "target/test-evidence")).resolve(phase);
     }
 
     @Override
@@ -67,15 +60,16 @@ public class ResultReporter implements TestExecutionListener {
     @Override
     public synchronized void executionFinished(
             TestIdentifier identifier, TestExecutionResult result) {
-        String reason =
-                result.getThrowable()
-                        .map(error -> error.getClass().getName() + ": " + error.getMessage())
-                        .orElse("");
+        Throwable error = result.getThrowable().orElse(null);
+        // Spring can report a context preparation error against the JUnit method, even
+        // though the method never ran. Keep those errors distinct from business failures.
+        boolean contextSetupFailed = isContextSetupFailure(error);
+        String reason = describeFailure(error, contextSetupFailed);
         if (identifier.isTest()) {
             String status =
                     switch (result.getStatus()) {
                         case SUCCESSFUL -> "PASSED";
-                        case FAILED -> "FAILED";
+                        case FAILED -> contextSetupFailed ? "SETUP_FAILED" : "FAILED";
                         case ABORTED -> "ABORTED";
                     };
             finish(identifier, status, TestEvidence.snapshot(), reason);
@@ -85,6 +79,26 @@ public class ResultReporter implements TestExecutionListener {
                     .filter(test -> !results.containsKey(test.getUniqueId()))
                     .forEach(test -> finish(test, "SETUP_FAILED", List.of(), reason));
         }
+    }
+
+    private static boolean isContextSetupFailure(Throwable error) {
+        if (error == null) return false;
+        String loader = DefaultCacheAwareContextLoaderDelegate.class.getName();
+        return Arrays.stream(error.getStackTrace())
+                .anyMatch(
+                        frame ->
+                                frame.getClassName().equals(loader)
+                                        && frame.getMethodName().equals("loadContext"));
+    }
+
+    private static String describeFailure(Throwable error, boolean contextSetupFailed) {
+        if (error == null) return "";
+        if (!contextSetupFailed) return error.toString();
+        Throwable cause = NestedExceptionUtils.getMostSpecificCause(error);
+        if (cause == error && error.getMessage() != null) {
+            return error.getMessage().split(":", 2)[0] + "。详细堆栈见模块 console.log。";
+        }
+        return cause.toString();
     }
 
     private void finish(

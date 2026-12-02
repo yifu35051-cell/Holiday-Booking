@@ -7,13 +7,17 @@ import com.holidaybooking.backend.payment.domain.SandboxWalletRepository.Account
 import com.holidaybooking.backend.shared.application.PageResult;
 import com.holidaybooking.backend.shared.application.RequestFingerprint;
 import com.holidaybooking.backend.shared.domain.*;
-import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /** 本项目离线钱包沙箱：仅模拟资金，密码不与任何真实支付渠道共享。 */
 @Service
@@ -24,6 +28,7 @@ public class SandboxWalletService {
     private final SandboxWalletRepository wallets;
     private final IdentityRepository users;
     private final PasswordEncoder passwords;
+    private final SandboxPinHasher pins;
     private final PaymentGateway gateway;
     private final org.springframework.beans.factory.ObjectProvider<
                     com.holidaybooking.backend.payment.domain.SandboxChannel>
@@ -82,9 +87,14 @@ public class SandboxWalletService {
                                 throw DomainException.conflict(
                                         "PIN_ALREADY_SET", "支付密码已设置，请使用修改密码功能");
                             var error =
-                                    authenticate(wallet, loginPassword, account.getPasswordHash());
+                                    authenticate(
+                                            wallet,
+                                            () ->
+                                                    passwords.matches(
+                                                            loginPassword,
+                                                            account.getPasswordHash()));
                             if (error != null) return error;
-                            wallets.setPin(user, passwords.encode(pin));
+                            wallets.setPin(user, pins.encode(user, pin));
                             audit(user, "SANDBOX_PIN_SET");
                             return null;
                         });
@@ -94,11 +104,12 @@ public class SandboxWalletService {
 
     public WalletView changePin(long user, String oldPin, String pin, String confirmation) {
         validatePin(pin, confirmation);
-        authorized(
+        authorizePin(
                 user,
                 oldPin,
+                false,
                 () -> {
-                    wallets.setPin(user, passwords.encode(pin));
+                    wallets.setPin(user, pins.encode(user, pin));
                     audit(user, "SANDBOX_PIN_CHANGED");
                 });
         return get(user);
@@ -111,9 +122,10 @@ public class SandboxWalletService {
             throw DomainException.invalid("SANDBOX_CREDIT_AMOUNT", "模拟充值金额须为100、1000或10000元");
         }
         String hash = RequestFingerprint.hash(key, value.toPlainString());
-        authorized(
+        authorizePin(
                 user,
                 pin,
+                true,
                 () -> {
                     if (operations.replay(user, "SANDBOX_CREDIT", key, hash) != null) return;
                     var balance = wallets.find(user).orElseThrow().balance();
@@ -133,9 +145,10 @@ public class SandboxWalletService {
     }
 
     public void pay(long user, String pin, PaymentGateway.Command command) {
-        authorized(
+        authorizePin(
                 user,
                 pin,
+                true,
                 () -> {
                     var channel = channels.getObject();
                     var result = channel.query(command);
@@ -172,7 +185,7 @@ public class SandboxWalletService {
                 });
     }
 
-    private void authorized(long user, String pin, Runnable action) {
+    private void authorizePin(long user, String pin, boolean upgradeLegacyPin, Runnable action) {
         enabled();
         DomainException failure =
                 tx.execute(
@@ -186,19 +199,25 @@ public class SandboxWalletService {
                                                                     "PIN_NOT_SET", "请先设置沙箱支付密码"));
                             if (wallet.pinHash() == null)
                                 throw DomainException.conflict("PIN_NOT_SET", "请先设置沙箱支付密码");
-                            var error = authenticate(wallet, pin, wallet.pinHash());
+                            var error =
+                                    authenticate(
+                                            wallet,
+                                            () -> pins.matches(user, pin, wallet.pinHash()));
                             if (error != null) return error;
+                            if (upgradeLegacyPin && pins.needsUpgrade(wallet.pinHash())) {
+                                wallets.setPin(user, pins.encode(user, pin));
+                            }
                             action.run();
                             return null;
                         });
         if (failure != null) throw failure;
     }
 
-    private DomainException authenticate(Account wallet, String secret, String hash) {
+    private DomainException authenticate(Account wallet, BooleanSupplier credentialsMatch) {
         var now = clock.instant();
         if (wallet.lockedUntil() != null && wallet.lockedUntil().isAfter(now)) return locked();
         int failures = wallet.lockedUntil() == null ? wallet.failures() : 0;
-        if (!passwords.matches(secret, hash)) {
+        if (!credentialsMatch.getAsBoolean()) {
             failures++;
             wallets.authentication(
                     wallet.userId(),

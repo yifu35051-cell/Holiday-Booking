@@ -1,17 +1,23 @@
 package com.holidaybooking.backend.support;
 
-import java.util.UUID;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.ContextClosedEvent;
 import org.testcontainers.mysql.MySQLContainer;
 
+import java.util.UUID;
+
 /** Flyway/JPA 启动前注入隔离 MySQL；不读开发配置，Docker 不可用即失败。 */
 public class MySqlTestInitializer
         implements ApplicationContextInitializer<ConfigurableApplicationContext> {
     @Override
     public void initialize(ConfigurableApplicationContext context) {
+        String tcpPassword = System.getenv("HOLIDAY_TEST_MYSQL_ROOT_PASSWORD");
+        if (tcpPassword != null && !tcpPassword.isBlank()) {
+            MySqlTcpTestDatabase.initialize(context, tcpPassword);
+            return;
+        }
         MySQLContainer database =
                 new MySQLContainer("mysql:8.4")
                         .withDatabaseName("holiday_booking_test")

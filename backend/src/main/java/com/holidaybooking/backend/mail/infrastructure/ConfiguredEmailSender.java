@@ -2,10 +2,23 @@ package com.holidaybooking.backend.mail.infrastructure;
 
 import com.holidaybooking.backend.mail.domain.EmailSender;
 import com.holidaybooking.backend.shared.config.BookingProperties;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.SendFailedException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSenderFailedException;
 import org.springframework.mail.*;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Locale;
 
 /** 可配置邮件适配器：本地只记录模拟结果，SMTP 模式才发出实际邮件。 */
 @Component
@@ -41,40 +54,105 @@ public class ConfiguredEmailSender implements EmailSender {
             return new Result(
                     Outcome.FAILED, "Reserved fixture address: no external SMTP transmission");
         }
-        if (!circuit.acquire("smtp"))
-            return new Result(Outcome.RETRY, "SMTP circuit open; retry later");
         var message = new SimpleMailMessage();
         message.setFrom(settings.getEmailFrom());
         message.setTo(mail.recipient());
         message.setReplyTo(mail.replyTo());
         message.setSubject(mail.subject());
         message.setText(mail.body());
+        var permit = circuit.tryAcquire("smtp");
+        if (permit == null) return new Result(Outcome.RETRY, "SMTP circuit open; retry later");
         long started = System.nanoTime();
+        boolean healthy = false;
         try {
             sender.send(message);
-            circuit.complete("smtp", true);
+            healthy = true;
             return new Result(Outcome.SENT, "SMTP accepted; delivery is not guaranteed");
         } catch (MailAuthenticationException | MailPreparationException ex) {
-            circuit.complete("smtp", false);
             return new Result(
                     Outcome.FAILED,
-                    "SMTP credentials or message preparation rejected; fix configuration before retry");
+                    "SMTP credentials or message preparation rejected; fix configuration before"
+                        + " retry");
         } catch (MailException ex) {
-            circuit.complete("smtp", false);
-            if (hasConnectFailure(ex))
-                return new Result(
-                        Outcome.RETRY, "SMTP connection not established; bounded retry scheduled");
-            return new Result(Outcome.UNKNOWN, "SMTP outcome is uncertain; review before retrying");
+            Result result = classifyFailure(ex);
+            // An explicit permanent envelope rejection still proves the SMTP server responded.
+            healthy = result.outcome() == Outcome.FAILED;
+            return result;
         } finally {
+            circuit.complete(permit, healthy);
             circuit.duration("smtp", System.nanoTime() - started);
         }
     }
 
-    private static boolean hasConnectFailure(Throwable error) {
-        for (int depth = 0; error != null && depth < 12; depth++, error = error.getCause()) {
+    private static Result classifyFailure(MailException failure) {
+        var pending = new ArrayDeque<Throwable>();
+        var seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+        pending.add(failure);
+        Integer rejection = null;
+        boolean connectionFailed = false;
+        while (!pending.isEmpty() && seen.size() < 24) {
+            Throwable error = pending.removeFirst();
+            if (!seen.add(error)) continue;
+            if (error instanceof SendFailedException send
+                    && send.getValidSentAddresses() != null
+                    && send.getValidSentAddresses().length > 0) {
+                return uncertain();
+            }
+            Integer reply = smtpRejection(error);
+            if (reply != null && (rejection == null || reply >= 500)) rejection = reply;
             if (error instanceof java.net.ConnectException
-                    || error instanceof java.net.UnknownHostException) return true;
+                    || error instanceof java.net.UnknownHostException) {
+                connectionFailed = true;
+            }
+            if (error.getCause() != null) pending.add(error.getCause());
+            if (error instanceof MessagingException message && message.getNextException() != null) {
+                pending.add(message.getNextException());
+            }
+            if (error instanceof MailSendException send) {
+                Collections.addAll(pending, send.getMessageExceptions());
+            }
         }
-        return false;
+        if (rejection != null) {
+            return rejection >= 500
+                    ? new Result(
+                            Outcome.FAILED, "SMTP permanently rejected message (" + rejection + ")")
+                    : new Result(
+                            Outcome.RETRY, "SMTP temporarily rejected message (" + rejection + ")");
+        }
+        return connectionFailed
+                ? new Result(
+                        Outcome.RETRY, "SMTP connection not established; bounded retry scheduled")
+                : uncertain();
+    }
+
+    private static Integer smtpRejection(Throwable error) {
+        String command;
+        int code;
+        if (error instanceof SMTPSendFailedException send) {
+            command = send.getCommand();
+            code = send.getReturnCode();
+        } else if (error instanceof SMTPAddressFailedException address) {
+            command = address.getCommand();
+            code = address.getReturnCode();
+        } else if (error instanceof SMTPSenderFailedException senderFailure) {
+            command = senderFailure.getCommand();
+            code = senderFailure.getReturnCode();
+        } else {
+            return null;
+        }
+        if (command == null || code < 400 || code >= 600) return null;
+        String phase = command.toUpperCase(Locale.ROOT);
+        // QUIT can fail after acceptance. Only a negative reply during the message transaction
+        // proves that the sole recipient's submission did not complete.
+        return phase.equals(".")
+                        || phase.equals("DATA")
+                        || phase.startsWith("RCPT TO:")
+                        || phase.startsWith("MAIL FROM:")
+                ? code
+                : null;
+    }
+
+    private static Result uncertain() {
+        return new Result(Outcome.UNKNOWN, "SMTP outcome is uncertain; review before retrying");
     }
 }

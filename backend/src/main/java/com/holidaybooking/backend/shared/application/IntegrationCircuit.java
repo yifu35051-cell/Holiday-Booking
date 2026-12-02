@@ -1,9 +1,11 @@
 package com.holidaybooking.backend.shared.application;
 
 import io.micrometer.core.instrument.MeterRegistry;
+
+import org.springframework.stereotype.Component;
+
 import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Component;
 
 /** Per-channel circuit: five failures open for 30 seconds; exactly one half-open probe. */
 @Component
@@ -12,7 +14,10 @@ public class IntegrationCircuit {
         int failures;
         long openUntil;
         boolean probing;
+        long generation;
     }
+
+    public record Permit(String channel, long generation) {}
 
     private final ConcurrentHashMap<String, State> states = new ConcurrentHashMap<>();
     private final Clock clock;
@@ -28,10 +33,10 @@ public class IntegrationCircuit {
                 .record(nanos, java.util.concurrent.TimeUnit.NANOSECONDS);
     }
 
-    public boolean acquire(String channel) {
+    public Permit tryAcquire(String channel) {
         State state = states.computeIfAbsent(channel, key -> new State());
         synchronized (state) {
-            if (state.failures < 5) return true;
+            if (state.failures < 5) return new Permit(channel, state.generation);
             if (clock.millis() < state.openUntil || state.probing) {
                 metrics.counter(
                                 "holiday.integration.calls",
@@ -40,26 +45,32 @@ public class IntegrationCircuit {
                                 "outcome",
                                 "circuit_open")
                         .increment();
-                return false;
+                return null;
             }
             state.probing = true;
-            return true;
+            return new Permit(channel, state.generation);
         }
     }
 
-    public void complete(String channel, boolean healthy) {
-        State state = states.computeIfAbsent(channel, key -> new State());
+    public void complete(Permit permit, boolean healthy) {
+        State state = states.get(permit.channel());
         synchronized (state) {
-            state.probing = false;
-            if (healthy) {
-                state.failures = 0;
-                state.openUntil = 0;
-            } else if (++state.failures >= 5) state.openUntil = clock.millis() + 30_000;
+            // A delayed result from before the circuit opened must never complete its probe.
+            if (permit.generation() == state.generation) {
+                state.probing = false;
+                if (healthy) {
+                    state.failures = 0;
+                    state.openUntil = 0;
+                } else if (++state.failures >= 5) {
+                    state.openUntil = clock.millis() + 30_000;
+                    state.generation++;
+                }
+            }
         }
         metrics.counter(
                         "holiday.integration.calls",
                         "channel",
-                        channel,
+                        permit.channel(),
                         "outcome",
                         healthy ? "accepted" : "failure")
                 .increment();

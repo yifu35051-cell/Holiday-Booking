@@ -11,7 +11,7 @@ export default defineConfig((env) =>
         exclude: [...configDefaults.exclude, 'e2e/**'],
         root: fileURLToPath(new URL('./', import.meta.url)),
         reporters: ['default', 'json'],
-        outputFile: '../results/frontend-unit/report.json',
+        outputFile: '../results/unit/frontend/latest/report.json',
       },
     }),
   ),

@@ -12,16 +12,11 @@ import com.holidaybooking.backend.membership.application.MembershipService;
 import com.holidaybooking.backend.payment.application.PaymentService;
 import com.holidaybooking.backend.payment.application.RefundService;
 import com.holidaybooking.backend.shared.domain.OperationStore;
-import java.math.BigDecimal;
-import java.nio.file.Path;
-import java.time.Clock;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Properties;
+import com.holidaybooking.backend.shared.infrastructure.JdbcTime;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,6 +28,15 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
 
 /** 显式启用的本地演示数据装载器，不属于生产迁移，不提供 HTTP 入口。 全部业务记录与完成标记在同一事务提交；重复启动不覆盖管理员或已编辑数据。 */
 @Component
@@ -84,7 +88,8 @@ public class LocalDemoData implements ApplicationRunner {
         }
         if ("smtp".equals(settings.getEmailMode())) {
             throw new IllegalStateException(
-                    "Seed import must use EMAIL_MODE=log; it must never send fixture mail through DirectMail");
+                    "Seed import must use EMAIL_MODE=log; it must never send fixture mail through"
+                        + " DirectMail");
         }
     }
 
@@ -103,18 +108,21 @@ public class LocalDemoData implements ApplicationRunner {
         }
         var admins =
                 jdbc.sql(
-                                "select id from user_account where role='ADMIN' and enabled=true order by id")
+                                "select id from user_account where role='ADMIN' and enabled=true"
+                                    + " order by id")
                         .query(Long.class)
                         .list();
         if (admins.size() != 1) {
             throw new IllegalStateException(
-                    "Demo import requires exactly one existing enabled administrator; use -InitializeAdmin only on a new database");
+                    "Demo import requires exactly one existing enabled administrator; use"
+                        + " -InitializeAdmin only on a new database");
         }
         long admin = admins.getFirst();
         for (String email : EMAILS) {
             if (users.byEmail(email).isPresent()) {
                 throw new IllegalStateException(
-                        "A reserved demo email already exists; import rolled back without replacing accounts");
+                        "A reserved demo email already exists; import rolled back without replacing"
+                            + " accounts");
             }
         }
         Properties credentials =
@@ -231,35 +239,39 @@ public class LocalDemoData implements ApplicationRunner {
         for (var refund : applied.refunds())
             refunds.refresh(accounts.get(1), Long.parseLong(refund.id()));
 
-        // 正常排队，不伪造已投递状态。应用启动后由Mailpit实际接受邮件。
-        mail.send(
-                accounts.get(0),
-                EMAILS.get(3),
-                "演示：抵店时间咨询",
-                "您好，预计入住当日16点抵店，请问前台在哪里？",
-                null,
-                "demo-v1-mail-1");
-        mail.send(
-                accounts.get(3),
-                EMAILS.get(0),
-                "演示：入住指引",
-                "欢迎入住！前台位于一层大堂，请携带本人有效证件。",
-                null,
-                "demo-v1-mail-2");
-        mail.send(
-                accounts.get(1),
-                EMAILS.get(4),
-                "演示：亲子出游咨询",
-                "您好，请问家庭房是否适合两位成人及两位儿童？",
-                null,
-                "demo-v1-mail-3");
-        mail.send(
-                accounts.get(4),
-                EMAILS.get(1),
-                "演示：家庭房说明",
-                "家庭房最多入住4人，预订时请填写每间实际入住人数。",
-                null,
-                "demo-v1-mail-4");
+        // 完成样例邮件与导入同事务。运行中的 SMTP 进程看不到这些样例处于待发状态。
+        markDemoMailSimulated(
+                mail.send(
+                        accounts.get(0),
+                        EMAILS.get(3),
+                        "演示：抵店时间咨询",
+                        "您好，预计入住当日16点抵店，请问前台在哪里？",
+                        null,
+                        "demo-v1-mail-1"));
+        markDemoMailSimulated(
+                mail.send(
+                        accounts.get(3),
+                        EMAILS.get(0),
+                        "演示：入住指引",
+                        "欢迎入住！前台位于一层大堂，请携带本人有效证件。",
+                        null,
+                        "demo-v1-mail-2"));
+        markDemoMailSimulated(
+                mail.send(
+                        accounts.get(1),
+                        EMAILS.get(4),
+                        "演示：亲子出游咨询",
+                        "您好，请问家庭房是否适合两位成人及两位儿童？",
+                        null,
+                        "demo-v1-mail-3"));
+        markDemoMailSimulated(
+                mail.send(
+                        accounts.get(4),
+                        EMAILS.get(1),
+                        "演示：家庭房说明",
+                        "家庭房最多入住4人，预订时请填写每间实际入住人数。",
+                        null,
+                        "demo-v1-mail-4"));
         operations.audit(
                 admin,
                 MARKER,
@@ -270,7 +282,8 @@ public class LocalDemoData implements ApplicationRunner {
                         + "; users=5; types=4; rooms=20; plans=2; bookings=4; personalMail=4",
                 clock.instant());
         log.info(
-                "Local demo V1 imported: 5 accounts, 4 room types, 20 rooms, 2 plans, 4 bookings, 4 queued messages; baseDate={}",
+                "Local demo V1 imported: 5 accounts, 4 room types, 20 rooms, 2 plans, 4 bookings, 4"
+                    + " simulated messages; baseDate={}",
                 today);
     }
 
@@ -295,8 +308,26 @@ public class LocalDemoData implements ApplicationRunner {
                         email,
                         "13800000000",
                         "demo-v1-book-" + key);
-        if (paid) pay(user, booking.paymentOrderId(), "demo-v1-pay-" + key);
+        if (paid) {
+            pay(user, booking.paymentOrderId(), "demo-v1-pay-" + key);
+            jdbc.sql(
+                            "update notification_task set state=case when task_type='CONFIRMATION'"
+                                + " then 'SIMULATED' else 'SKIPPED' end,delivered_at=case when"
+                                + " task_type='CONFIRMATION' then ? else null end,last_error='Demo"
+                                + " fixture: no SMTP submission' where booking_id=? and"
+                                + " state='READY'")
+                    .params(JdbcTime.write(clock.instant()), Long.parseLong(booking.id()))
+                    .update();
+        }
         return booking;
+    }
+
+    private void markDemoMailSimulated(MailService.View message) {
+        jdbc.sql(
+                        "update mail_message set state='SIMULATED',delivered_at=?,last_error='Demo"
+                            + " fixture: no SMTP submission' where id=? and state='READY'")
+                .params(JdbcTime.write(clock.instant()), Long.parseLong(message.id().substring(1)))
+                .update();
     }
 
     private void pay(long user, String orderId, String key) {

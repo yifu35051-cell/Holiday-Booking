@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !nginx.conf
+!nginx-main.conf
 !package.json
 !package-lock.json
 !index.html
