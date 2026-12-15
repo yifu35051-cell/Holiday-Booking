@@ -1,0 +1,177 @@
+# Separate Alibaba Cloud ECS deployment stack (HTTPS reverse proxy + hardened defaults).
+# Do NOT set ECS_BIND_ADDR=0.0.0.0 until the Security Gate passes and ECS Security Group is ready.
+name: holiday-booking-ecs
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 2560m
+    cpus: 1.0
+    networks:
+      - holiday-internal
+    environment:
+      MYSQL_DATABASE: holiday_booking
+      MYSQL_USER: holiday_booking
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in config/ecs/ecs.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in config/ecs/ecs.env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h127.0.0.1 -u"$${MYSQL_USER}" "$${MYSQL_DATABASE}" --batch --skip-column-names -e 'SELECT 1' >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 30s
+
+  wiremock:
+    image: wiremock/wiremock:3.13.2-2
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 768m
+    cpus: 0.25
+    networks:
+      - holiday-internal
+    command:
+      - --global-response-templating
+      - --permitted-system-keys
+      - CALLBACK_ORIGIN
+      - --no-request-journal
+      - --disable-request-logging
+      - --proxy-timeout
+      - "8000"
+    environment:
+      CALLBACK_ORIGIN: http://backend:8080
+    volumes:
+      - ../wiremock:/home/wiremock:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    image: holiday-booking-backend:${APP_VERSION:-ecs-v1}
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 3072m
+    cpus: 2.0
+    networks:
+      - holiday-internal
+    depends_on:
+      mysql:
+        condition: service_healthy
+      wiremock:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: sandbox
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      FORWARD_HEADERS_STRATEGY: framework
+      SESSION_COOKIE_SECURE: 'true'
+      API_DOCS_ENABLED: 'false'
+      DEMO_DATA_ENABLED: 'false'
+      DEMO_CONTAINER: 'true'
+      JOBS_ENABLED: 'true'
+      REMINDER_DAYS: ${REMINDER_DAYS:-3,1}
+      DB_URL: jdbc:mysql://mysql:3306/holiday_booking?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_USERNAME: holiday_booking
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      PAYMENT_MODE: wiremock
+      WIREMOCK_BASE_URL: http://wiremock:8080
+      WIREMOCK_CALLBACK_SECRET: ${WIREMOCK_CALLBACK_SECRET:?Set WIREMOCK_CALLBACK_SECRET}
+      WALLET_PIN_PEPPER: ${WALLET_PIN_PEPPER:?Set WALLET_PIN_PEPPER}
+      TRUSTED_EDGE_SECRET: ${TRUSTED_EDGE_SECRET:?Set TRUSTED_EDGE_SECRET}
+      EMAIL_MODE: ${EMAIL_MODE:-log}
+      EMAIL_DAILY_LIMIT: ${EMAIL_DAILY_LIMIT:-100}
+      MAIL_ALLOWLIST_REQUIRED: ${MAIL_ALLOWLIST_REQUIRED:-true}
+      MAIL_RECIPIENT_ALLOWLIST: ${MAIL_RECIPIENT_ALLOWLIST:-}
+      MAIL_HOST: ${MAIL_HOST:-smtpdm.aliyun.com}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SSL_ENABLE: ${MAIL_SSL_ENABLE:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://127.0.0.1:8080/actuator/health/readiness
+      interval: 5s
+      timeout: 5s
+      retries: 48
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+    image: holiday-booking-frontend:${APP_VERSION:-ecs-v1}
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 256m
+    cpus: 0.25
+    networks:
+      - holiday-internal
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - ${ECS_BIND_ADDR:-127.0.0.1}:${ECS_HTTP_PORT:-8088}:8080
+      - ${ECS_BIND_ADDR:-127.0.0.1}:${ECS_HTTPS_PORT:-8443}:8443
+    volumes:
+      - ./nginx-ecs.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/etc/nginx/certs:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      TRUSTED_EDGE_SECRET: ${TRUSTED_EDGE_SECRET:?Set TRUSTED_EDGE_SECRET}
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - --spider
+        - http://127.0.0.1:8080/healthz
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  holiday-internal:
+    driver: bridge
+
+volumes:
+  mysql-data: null
