@@ -50,6 +50,7 @@ function logout() {
 </script>
 <template>
   <div v-if="auth.user" class="portal" :data-role="auth.user.role">
+    <a class="skip-link" href="#main">跳到主要内容</a>
     <aside class="sidebar">
       <div class="brand">
         <span class="brand-mark">H</span>
@@ -77,7 +78,7 @@ function logout() {
           ><button :disabled="busy" @click="logout">退出登录</button>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabindex="-1">
         <TaskNotice :error="error" /><RouterView v-slot="{ Component, route }"
           ><component :is="Component" :key="route.path"
         /></RouterView>
