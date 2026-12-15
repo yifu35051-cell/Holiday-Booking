@@ -1,0 +1,17 @@
+# Local coursework materials & secrets
+materials/
+.local/
+*.pem
+*.key
+config/development.env
+config/deployment.env
+config/ecs/ecs.env
+config/ecs/certs/
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+
+# Generated npm caches
+frontend/$userProfile/
+**/.npm-cache/
