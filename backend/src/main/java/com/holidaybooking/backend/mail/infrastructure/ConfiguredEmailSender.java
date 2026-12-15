@@ -40,6 +40,11 @@ public class ConfiguredEmailSender implements EmailSender {
         if (settings.getEmailFrom().isBlank()) {
             return new Result(Outcome.FAILED, "MAIL_FROM is required");
         }
+        if (settings.isEmailAllowlistRequired() && settings.getEmailAllowlist().isEmpty()) {
+            return new Result(
+                    Outcome.FAILED,
+                    "MAIL_RECIPIENT_ALLOWLIST must be configured before external SMTP delivery");
+        }
         if (!settings.getEmailAllowlist().isEmpty()
                 && settings.getEmailAllowlist().stream()
                         .noneMatch(e -> e.equalsIgnoreCase(mail.recipient()))) {

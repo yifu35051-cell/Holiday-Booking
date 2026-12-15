@@ -50,6 +50,10 @@ class EmailAdapterTest {
                 .isEqualTo(EmailSender.Outcome.FAILED);
         settings.setEmailMode("smtp");
         settings.setEmailFrom("sender@qq.com");
+        settings.setEmailAllowlistRequired(true);
+        assertThat(actual(adapter.sendMessage(message).outcome()))
+                .isEqualTo(EmailSender.Outcome.FAILED);
+        settings.setEmailAllowlistRequired(false);
         settings.setEmailAllowlist(List.of("another@qq.com"));
         assertThat(actual(adapter.sendMessage(message).outcome()))
                 .isEqualTo(EmailSender.Outcome.FAILED);

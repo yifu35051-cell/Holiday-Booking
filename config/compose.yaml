@@ -56,7 +56,8 @@ services:
       MAILPIT_ENABLED: 'false'
       EMAIL_DAILY_LIMIT: ${EMAIL_DAILY_LIMIT:-200}
       API_DOCS_ENABLED: 'false'
-      SESSION_COOKIE_SECURE: 'false'
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
       DEMO_DATA_ENABLED: ${DEMO_DATA_ENABLED:-false}
       DEMO_CONTAINER: 'true'
       DEMO_CREDENTIALS_FILE: /app/local/demo-accounts.properties
@@ -65,6 +66,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:?Configure DirectMail sender}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?Configure SMTP password}
       MAIL_RECIPIENT_ALLOWLIST: ${MAIL_RECIPIENT_ALLOWLIST:-}
+      MAIL_ALLOWLIST_REQUIRED: ${MAIL_ALLOWLIST_REQUIRED:-false}
       TRUSTED_EDGE_SECRET: ${TRUSTED_EDGE_SECRET:?Configure proxy secret}
     volumes:
     - demo-credentials:/app/local

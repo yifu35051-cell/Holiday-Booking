@@ -46,6 +46,12 @@ public class ApplicationConfig {
                 throw new IllegalStateException(
                         "A positive email quota and MAIL_FROM for SMTP are required");
             }
+            if ("smtp".equals(properties.getEmailMode())
+                    && properties.isEmailAllowlistRequired()
+                    && properties.getEmailAllowlist().isEmpty()) {
+                throw new IllegalStateException(
+                        "MAIL_RECIPIENT_ALLOWLIST is required when MAIL_ALLOWLIST_REQUIRED=true");
+            }
             if ("smtp".equals(properties.getEmailMode())) {
                 String host = environment.getProperty("spring.mail.host", "");
                 boolean local = java.util.Set.of("127.0.0.1", "localhost").contains(host);
