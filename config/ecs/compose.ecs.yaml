@@ -102,15 +102,23 @@ services:
       EMAIL_MODE: ${EMAIL_MODE:-log}
       EMAIL_DAILY_LIMIT: ${EMAIL_DAILY_LIMIT:-100}
       MAIL_ALLOWLIST_REQUIRED: ${MAIL_ALLOWLIST_REQUIRED:-true}
+      MAIL_ALLOW_REGISTERED: ${MAIL_ALLOW_REGISTERED:-true}
       MAIL_RECIPIENT_ALLOWLIST: ${MAIL_RECIPIENT_ALLOWLIST:-}
       MAIL_HOST: ${MAIL_HOST:-smtpdm.aliyun.com}
       MAIL_PORT: ${MAIL_PORT:-465}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      HOTEL_PORTAL_URL: ${HOTEL_PORTAL_URL:-}
+      MAIL_HOTEL_REPLY_TO: ${MAIL_HOTEL_REPLY_TO:-}
+      MAIL_REPLY_KEY: ${MAIL_REPLY_KEY:-}
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
+      MAIL_IMAP_SECRET_FILE: /run/hotel/imap.secret
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
       MAIL_SSL_ENABLE: ${MAIL_SSL_ENABLE:-true}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+    volumes:
+      - ${HOTEL_REPLY_DIR:-/home/ecs-user/.config/holiday-replies}:/run/hotel:ro
     read_only: true
     tmpfs:
       - /tmp
