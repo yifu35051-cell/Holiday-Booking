@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static com.holidaybooking.backend.support.TestEvidence.actual;
 
 import com.holidaybooking.backend.mail.domain.EmailSender;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
 import com.holidaybooking.backend.mail.infrastructure.ConfiguredEmailSender;
 import com.holidaybooking.backend.shared.application.IntegrationCircuit;
 import com.holidaybooking.backend.shared.config.BookingProperties;
@@ -111,7 +112,7 @@ class SmtpTransportFailureTest {
             transport.setPassword("local-fixture-password");
         }
         var circuit = new IntegrationCircuit(Clock.systemUTC(), new SimpleMeterRegistry());
-        return new ConfiguredEmailSender(circuit, settings, transport);
+        return new ConfiguredEmailSender(circuit, settings, transport, org.mockito.Mockito.mock(IdentityRepository.class));
     }
 
     private static List<String> exchange(ServerSocket server, Scenario scenario) throws IOException {

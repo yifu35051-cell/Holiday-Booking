@@ -137,7 +137,11 @@ public class NotificationService {
             result =
                     sender.sendMessage(
                             new EmailSender.Message(
-                                    null, task.recipient(), task.subject(), task.body()));
+                                    settings.getEmailFrom(),
+                                    task.recipient(),
+                                    task.subject(),
+                                    task.body(),
+                                    "N" + task.id()));
         } catch (RuntimeException exception) {
             // 发送异常可能发生在 SMTP 已接受邮件之后，不能直接假定邮件未发出。
             result =

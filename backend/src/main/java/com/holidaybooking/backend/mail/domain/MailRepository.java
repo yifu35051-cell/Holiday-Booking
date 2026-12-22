@@ -47,7 +47,8 @@ public interface MailRepository {
             String body,
             int attempts,
             String leaseToken,
-            String sourceTrace) {}
+            String sourceTrace,
+            boolean hotelSender) {}
 
     long create(
             long sender,
@@ -56,8 +57,11 @@ public interface MailRepository {
             String recipientEmail,
             String subject,
             String body,
-            Long replyTo,
+            String replyTo,
+            boolean internalOnly,
             Instant now);
+
+    List<Long> hotelTeam();
 
     Message get(String id);
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.holidaybooking.backend.mail.domain.EmailSender;
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
 import com.holidaybooking.backend.mail.infrastructure.ConfiguredEmailSender;
 import com.holidaybooking.backend.payment.domain.PaymentGateway;
 import com.holidaybooking.backend.payment.infrastructure.PersistentSandboxGateway;
@@ -106,7 +107,7 @@ class ChannelCircuitAcceptanceTest {
         var settings = new BookingProperties();
         settings.setEmailMode("smtp");
         settings.setEmailFrom("sender@smtp-fixture.localhost");
-        var sender = new ConfiguredEmailSender(guard(clock), settings, transport);
+        var sender = new ConfiguredEmailSender(guard(clock), settings, transport, org.mockito.Mockito.mock(IdentityRepository.class));
         var message = new EmailSender.Message(null, "guest@smtp-fixture.localhost", "fixture", "body");
         for (int index = 0; index < 5; index++) assertThat(sender.sendMessage(message).outcome()).isEqualTo(EmailSender.Outcome.RETRY);
         now.set(29999);

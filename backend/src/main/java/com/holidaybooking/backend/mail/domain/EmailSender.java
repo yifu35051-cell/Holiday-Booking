@@ -13,7 +13,11 @@ public interface EmailSender {
     record Result(Outcome outcome, String detail) {}
 
     /** 发件身份由应用从登录账户生成；SMTP From仍使用已配置的服务发信地址。 */
-    record Message(String replyTo, String recipient, String subject, String body) {}
+    record Message(String replyTo, String recipient, String subject, String body, String hotelSource) {
+        public Message(String replyTo, String recipient, String subject, String body) {
+            this(replyTo, recipient, subject, body, null);
+        }
+    }
 
     Result sendMessage(Message message);
 }
