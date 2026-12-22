@@ -47,4 +47,8 @@ public class UserAccount extends BaseEntity {
     public void changeRole(Role role) {
         this.role = role;
     }
+
+    public void replacePasswordHash(String encodedPassword) {
+        this.passwordHash = encodedPassword;
+    }
 }
