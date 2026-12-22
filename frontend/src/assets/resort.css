@@ -85,6 +85,7 @@
   position: absolute;
   top: calc(100% + 14px);
   right: 0;
+  z-index: 20;
   background: white;
   color: var(--accent);
   border-radius: 10px;
