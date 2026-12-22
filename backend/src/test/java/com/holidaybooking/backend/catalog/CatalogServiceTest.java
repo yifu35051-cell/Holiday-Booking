@@ -16,6 +16,33 @@ import org.junit.jupiter.api.*;
 @Tag("core")
 public class CatalogServiceTest extends BusinessTestSupport {
     @Test
+    @CaseSpec(
+            input = "Held then confirmed stay, maintenance outside stay, adjacent free room",
+            expected = "Both attempts rejected, no block written, free or released room allowed")
+    void maintenanceCannotBypassAnExistingReservation() {
+        long guest = user(), type = type(guest, 2);
+        var quote = quote(guest, type);
+        var booking = book(guest, Long.parseLong(quote.id()), "future-occupancy-test");
+        long room = Long.parseLong(booking.rooms().getFirst().roomId());
+        var earlier = new Stay(stay().checkIn().minusDays(3), stay().checkIn().minusDays(2));
+        assertThatThrownBy(() -> catalog.block(guest, room, earlier, "Repair"))
+                .isInstanceOf(DomainException.class).hasMessageContaining("不能新增封房");
+        pay(guest, booking.paymentOrderId(), booking.totalAmount(), "Alipay");
+        var later = new Stay(stay().checkOut(), stay().checkOut().plusDays(1));
+        assertThatThrownBy(() -> catalog.block(guest, room, later, "Repair"))
+                .isInstanceOf(DomainException.class).hasMessageContaining("不能新增封房");
+        assertThat(actual(catalog.blocks(room))).isEmpty();
+        var list = catalog.rooms(type);
+        var free = list.stream().filter(r -> r.reservedFrom() == null).findFirst().orElseThrow();
+        assertThat(list).filteredOn(r -> r.reservedFrom() != null).hasSize(1);
+        catalog.block(guest, Long.parseLong(free.id()), earlier, "Repair");
+        clock.advance(Duration.ofDays(22));
+        var afterDeparture = new Stay(stay().checkOut().plusDays(3), stay().checkOut().plusDays(4));
+        catalog.block(guest, room, afterDeparture, "Repair");
+        assertThat(catalog.blocks(room)).hasSize(1);
+    }
+
+    @Test
     @CaseSpec(input = "2间实体房，在2晚中分别封住不同一晚", expected = "没有完整连续可住房；创建报价被拒绝")
     protected void dailyFreeCountsDoNotImplyAContinuousAvailableRoom() {
         long user = user(), type = type(user, 2);
@@ -32,6 +59,10 @@ public class CatalogServiceTest extends BusinessTestSupport {
                 "Maintenance");
         assertThat(actual(catalog.availability(stay(), 2, 1)))
                 .noneMatch(a -> a.roomType().id().equals(Long.toString(type)));
+        var selected = catalog.availability(stay(), 2, 1, List.of(type), true);
+        assertThat(actual(selected)).hasSize(1);
+        assertThat(selected.getFirst().roomType().id()).isEqualTo(Long.toString(type));
+        assertThat(selected.getFirst().availableRooms()).isZero();
         assertThatThrownBy(expectFailure(() -> quote(user, type)))
                 .isInstanceOf(DomainException.class);
     }

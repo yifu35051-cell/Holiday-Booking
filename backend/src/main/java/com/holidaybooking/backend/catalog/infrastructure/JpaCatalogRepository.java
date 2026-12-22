@@ -110,6 +110,20 @@ public class JpaCatalogRepository implements CatalogRepository {
                 .list();
     }
 
+    /** A locking read sees a booking committed while maintenance waited for the room lock. */
+    public LocalDate nextReservedNight(long roomId, LocalDate today, boolean lock) {
+        String query = """
+                select stay_date from room_night
+                 where room_id=? and stay_date>=? and state in ('HELD','BOOKED')
+                 order by stay_date limit 1
+                """;
+        return jdbc.sql(lock ? query + " for update" : query)
+                .params(roomId, today)
+                .query(LocalDate.class)
+                .optional()
+                .orElse(null);
+    }
+
     public boolean hasFutureOccupancy(long roomId, LocalDate today) {
         return jdbc.sql("select count(*) from room_night where room_id=? and stay_date>=?")
                         .params(roomId, today)

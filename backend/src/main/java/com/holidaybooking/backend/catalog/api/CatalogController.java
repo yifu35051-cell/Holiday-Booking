@@ -30,8 +30,15 @@ public class CatalogController {
             @RequestParam LocalDate checkIn,
             @RequestParam LocalDate checkOut,
             @RequestParam(defaultValue = "1") int guestsPerRoom,
-            @RequestParam(defaultValue = "1") int rooms) {
+            @RequestParam(defaultValue = "1") int rooms,
+            @RequestParam(required = false) List<Long> roomTypeId,
+            @RequestParam(defaultValue = "false") boolean includeUnavailable) {
         return ApiResponse.of(
-                catalog.availability(new Stay(checkIn, checkOut), guestsPerRoom, rooms));
+                catalog.availability(
+                        new Stay(checkIn, checkOut),
+                        guestsPerRoom,
+                        rooms,
+                        roomTypeId == null ? List.of() : roomTypeId,
+                        includeUnavailable));
     }
 }
