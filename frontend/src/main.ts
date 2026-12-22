@@ -1,4 +1,6 @@
 import './assets/main.css'
+import './assets/resort.css'
+import './assets/workspace.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

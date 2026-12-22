@@ -24,6 +24,7 @@ export interface Room {
   id: string
   roomTypeId: string
   number: string
+  reservedFrom: string | null
   active: boolean
 }
 export interface Availability {
@@ -137,6 +138,7 @@ export interface Purchase {
   paymentOrderId: string
 }
 export interface Mail {
+  hotelLetter?: boolean
   id: string
   kind: string
   senderId: string | null

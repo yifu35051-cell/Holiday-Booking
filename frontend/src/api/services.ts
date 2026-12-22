@@ -31,6 +31,10 @@ export const authApi = {
     req<User>('/auth/login', 'POST', { email, password, portalRole }),
   register: (email: string, password: string, displayName: string) =>
     req<User>('/auth/register', 'POST', { email, password, displayName }),
+  requestPasswordReset: (email: string) =>
+    req<void>('/auth/password-reset/request', 'POST', { email }),
+  resetPassword: (email: string, code: string, password: string) =>
+    req<void>('/auth/password-reset/confirm', 'POST', { email, code, password }),
   logout: () => req<void>('/auth/logout', 'POST'),
 }
 export const catalogApi = {
@@ -107,6 +111,8 @@ export const mailApi = {
   recipient: (email: string) =>
     req<{ email: string; displayName: string }>(`/mail/recipient${query({ email })}`),
   get: (id: string, admin = false) => req<Mail>(`${admin ? '/admin' : ''}/mail/messages/${id}`),
+  replyToHotel: (id: string, body: string, key: string) =>
+    req<Mail>('/mail/messages/' + id + '/hotel-reply', 'POST', { body }, key),
   send: (input: MailInput, key: string) => req<Mail>('/mail/messages', 'POST', input, key),
   read: (id: string, read: boolean) => req<Mail>(`/mail/messages/${id}/read`, 'PUT', { read }),
   visibility: (id: string, folder: 'INBOX' | 'SENT', deleted: boolean) =>

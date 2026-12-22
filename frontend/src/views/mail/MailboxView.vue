@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { mailApi, managementApi } from '@/api/services'
 import type { Folder, Mail, MailInput, Page } from '@/api/types'
 import { commandKey } from '@/api/client'
 import { useAuth } from '@/stores/auth'
 import { useTask } from '@/composables/useTask'
 import { label, time } from '@/shared/format'
+import ActionDialog from '@/components/ActionDialog.vue'
+import Icon from '@/components/Icon.vue'
 import TaskNotice from '@/components/TaskNotice.vue'
 import PageNav from '@/components/PageNav.vue'
 const props = defineProps<{ administrative?: boolean }>(),
@@ -19,6 +22,9 @@ const data = ref<Page<Mail>>({ items: [], page: 0, size: 20, total: 0 }),
   composing = ref(false),
   acknowledge = ref(false),
   recipientName = ref('')
+const hotelReply = ref(false)
+const route = useRoute()
+const router = useRouter()
 const filters = reactive({ senderEmail: '', recipientEmail: '', state: '' })
 const draft = reactive<MailInput>({ recipientEmail: '', subject: '', body: '' })
 let key = commandKey()
@@ -31,7 +37,63 @@ async function load(page = data.value.page) {
   )
   if (!props.administrative) unread.value = (await mailApi.unread()).count
 }
-onMounted(() => run(() => load(0)))
+let timer: ReturnType<typeof setInterval>
+onMounted(() => {
+  void run(async () => {
+    await load(0)
+    const source = route.params.source
+    if (typeof source !== 'string' || auth.user?.role !== 'CUSTOMER') return
+    // The message ID is only a locator. The API checks ownership on read and on send.
+    const letter = await mailApi.get(source, false)
+    if (letter.recipientId !== auth.user.id || !(letter.hotelLetter || letter.kind === 'SYSTEM')) {
+      error.value = '请使用收到这封酒店邮件的顾客账户登录。'
+      return
+    }
+    selected.value = letter
+    compose(letter)
+  })
+  timer = setInterval(() => {
+    if (
+      !props.administrative &&
+      !document.hidden &&
+      !busy.value &&
+      !composing.value &&
+      !selected.value &&
+      folder.value === 'INBOX' &&
+      data.value.page === 0
+    ) {
+      void mailApi
+        .list({ folder: 'INBOX', unreadOnly: unreadOnly.value, page: 0 })
+        .then((next) => {
+          if (
+            !busy.value &&
+            !composing.value &&
+            !selected.value &&
+            folder.value === 'INBOX' &&
+            data.value.page === 0
+          )
+            data.value = next
+        })
+        .catch(() => {})
+      void mailApi
+        .unread()
+        .then((result) => {
+          unread.value = result.count
+        })
+        .catch(() => {})
+    }
+  }, 15000)
+})
+onUnmounted(() => clearInterval(timer))
+// Reconcile the open letter with the queue without re-opening audited admin mail.
+async function refreshFolder() {
+  await load()
+  const current = selected.value
+  if (current) {
+    const latest = data.value.items.find((item) => item.id === current.id)
+    selected.value = latest ? { ...current, ...latest, body: current.body } : null
+  }
+}
 function changeFolder(next: Folder) {
   void run(async () => {
     folder.value = next
@@ -46,6 +108,8 @@ function open(id: string) {
   })
 }
 function compose(reply?: Mail) {
+  error.value = ''
+  hotelReply.value = !!reply?.hotelLetter || reply?.kind === 'SYSTEM'
   draft.recipientEmail = reply?.senderEmail ?? ''
   draft.subject = reply ? `Re: ${reply.subject}`.slice(0, 200) : ''
   draft.body = ''
@@ -56,12 +120,20 @@ function compose(reply?: Mail) {
 }
 function send() {
   void run(async () => {
-    const message = await mailApi.send({ ...draft }, key(draft))
+    const message =
+      hotelReply.value && draft.replyToId
+        ? await mailApi.replyToHotel(draft.replyToId, draft.body, key(draft))
+        : await mailApi.send({ ...draft }, key(draft))
     composing.value = false
     folder.value = 'SENT'
     selected.value = message
     await load(0)
-    success.value = '邮件已进入发送队列，等待邮件服务器接受后将进入对方收件箱。'
+    if (route.params.source) await router.replace('/customer/mail')
+    success.value = hotelReply.value
+      ? '回信已送达酒店员工和管理员的站内收件箱。'
+      : message.state === 'INTERNAL'
+        ? '已送达对方的站内收件箱。'
+        : '站内已送达，外部邮件副本将单独投递。'
   })
 }
 function visibility(part: 'INBOX' | 'SENT', deleted: boolean) {
@@ -69,7 +141,7 @@ function visibility(part: 'INBOX' | 'SENT', deleted: boolean) {
     async () => {
       if (!selected.value) return
       await mailApi.visibility(selected.value.id, part, deleted)
-      selected.value = await mailApi.get(selected.value.id)
+      selected.value = null
       await load()
     },
     deleted ? '已移入你的回收站。' : '已恢复你的副本。',
@@ -120,13 +192,13 @@ function toggleRead() {
       </p>
     </div>
     <div class="row">
-      <button :disabled="busy" @click="run(() => load())">刷新</button
+      <button :disabled="busy" @click="run(refreshFolder)">刷新</button
       ><button v-if="!administrative" class="primary" :disabled="busy" @click="compose()">
         ＋ 写邮件
       </button>
     </div>
   </div>
-  <TaskNotice :busy="busy" :error="error" :success="success" />
+  <TaskNotice v-if="!composing" :busy="busy" :error="error" :success="success" />
   <form v-if="administrative" class="panel toolbar" @submit.prevent="applyFilters">
     <label>发件邮箱<input v-model="filters.senderEmail" placeholder="精确邮箱 / SYSTEM" /></label
     ><label>收件邮箱<input v-model="filters.recipientEmail" type="email" /></label
@@ -143,6 +215,7 @@ function toggleRead() {
             'UNKNOWN',
             'FAILED',
             'SKIPPED',
+            'INTERNAL',
           ]"
           :key="state"
           :value="state"
@@ -170,39 +243,59 @@ function toggleRead() {
         v-model="unreadOnly"
         type="checkbox"
         :disabled="busy"
-        @change="run(() => load(0))"
+        @change="applyFilters"
       />仅未读</label
     >
   </div>
-  <form v-if="composing && !administrative" class="panel" @submit.prevent="send">
-    <div class="row spread">
-      <h3>{{ draft.replyToId ? '回复邮件 ' + draft.replyToId : '新邮件' }}</h3>
-      <button type="button" :disabled="busy" @click="composing = false">收起</button>
-    </div>
-    <fieldset :disabled="busy">
-      <label
-        >收件邮箱<input
-          v-model="draft.recipientEmail"
-          type="email"
-          required
-          maxlength="254"
-          :readonly="!!draft.replyToId"
-          @input="recipientName = ''"
-      /></label>
-      <div class="row">
-        <button type="button" @click="verifyRecipient">核对收件账户</button
-        ><span>{{ recipientName }}</span>
-      </div>
-      <label>主题<input v-model="draft.subject" required maxlength="200" /></label
-      ><label>正文<textarea v-model="draft.body" required maxlength="10000" rows="8" /></label>
-      <div class="row spread">
-        <small>{{ draft.body.length }} / 10000 字符 · 纯文本</small
-        ><button class="primary">发送邮件 →</button>
-      </div>
-    </fieldset>
-  </form>
+  <ActionDialog
+    v-if="composing && !administrative"
+    :title="draft.replyToId ? '回复邮件' : '新邮件'"
+    :busy="busy"
+    :error="error"
+    @dismiss="composing = false"
+  >
+    <form @submit.prevent="send">
+      <fieldset :disabled="busy">
+        <p v-if="hotelReply" class="notice">收件人 · 酒店前台与管理员<br />{{ draft.subject }}</p>
+        <template v-else>
+          <label
+            >收件邮箱<input
+              v-model="draft.recipientEmail"
+              type="email"
+              required
+              maxlength="254"
+              :readonly="!!draft.replyToId"
+              @input="recipientName = ''"
+          /></label>
+          <div class="row">
+            <button type="button" @click="verifyRecipient">核对收件账户</button
+            ><span>{{ recipientName }}</span>
+          </div>
+          <label>主题<input v-model="draft.subject" required maxlength="200" /></label> </template
+        ><label>正文<textarea v-model="draft.body" required maxlength="10000" rows="8" /></label>
+        <div class="row spread">
+          <small>{{ draft.body.length }} / 10000 字符 · 纯文本</small
+          ><button class="primary">发送邮件 →</button>
+        </div>
+      </fieldset>
+    </form>
+  </ActionDialog>
   <div class="mail-layout">
-    <section class="panel">
+    <section class="panel message-list">
+      <div class="row spread">
+        <h3>
+          {{
+            administrative
+              ? '邮件记录'
+              : folder === 'INBOX'
+                ? '收件箱'
+                : folder === 'SENT'
+                  ? '发件箱'
+                  : '回收站'
+          }}
+        </h3>
+        <span class="pill">{{ data.total }} 封</span>
+      </div>
       <p v-if="!data.items.length" class="empty">当前文件夹暂无邮件。</p>
       <button
         v-for="message in data.items"
@@ -222,7 +315,13 @@ function toggleRead() {
         :total="data.total"
         :count="data.items.length"
         :busy="busy"
-        @change="(page) => run(() => load(page))"
+        @change="
+          (page) =>
+            run(async () => {
+              selected = null
+              await load(page)
+            })
+        "
       />
     </section>
     <section class="panel">
@@ -231,9 +330,18 @@ function toggleRead() {
         <h2>{{ selected.subject }}</h2>
         <p class="hint">
           发件人 {{ selected.senderEmail }}<br />收件人 {{ selected.recipientEmail }}<br />创建
-          {{ time(selected.createdAt) }} · 接受 {{ time(selected.deliveredAt) }}<br />已读
+          {{ time(selected.createdAt) }} · 站内送达 {{ time(selected.deliveredAt) }}<br />已读
           {{ time(selected.readAt)
           }}<span v-if="selected.replyToId"> · 回复 {{ selected.replyToId }}</span>
+        </p>
+        <p v-if="selected.state === 'SENT'" class="hint">
+          邮件服务已接受。实际到达时间以收件方邮箱为准。
+        </p>
+        <p v-if="selected.state === 'INTERNAL'" class="hint">
+          此信已在站内送达，不会向演示地址发送外部副本。
+        </p>
+        <p v-else-if="selected.kind === 'PERSONAL' && selected.state !== 'SENT'" class="hint">
+          站内信已送达，外部邮件副本状态为「{{ label(selected.state) }}」。
         </p>
         <div class="mail-body">{{ selected.body }}</div>
         <div class="row" v-if="!administrative">
@@ -241,11 +349,11 @@ function toggleRead() {
             ><button :disabled="busy" @click="toggleRead">
               标为{{ selected.readAt ? '未读' : '已读' }}</button
             ><button
-              v-if="selected.kind === 'PERSONAL'"
+              v-if="selected.kind === 'PERSONAL' || auth.user?.role === 'CUSTOMER'"
               :disabled="busy"
               @click="compose(selected)"
             >
-              回复</button
+              {{ selected.hotelLetter || selected.kind === 'SYSTEM' ? '回复酒店' : '回复' }}</button
             ><button :disabled="busy" @click="visibility('INBOX', !selected.recipientDeleted)">
               {{ selected.recipientDeleted ? '恢复收件副本' : '删除收件副本' }}
             </button></template
@@ -283,7 +391,17 @@ function toggleRead() {
           </button>
         </section></template
       >
-      <p v-else class="empty">选择一封邮件查看正文。</p>
+      <div v-else class="empty mail-prompt">
+        <Icon name="mail" />
+        <h3>阅读邮件</h3>
+        <p>
+          {{
+            administrative
+              ? '选择邮件查看详情，系统会记录本次查阅。'
+              : '选择邮件查看正文与投递状态。'
+          }}
+        </p>
+      </div>
     </section>
   </div>
 </template>

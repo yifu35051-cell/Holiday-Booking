@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'mail', component: () => import('@/views/mail/MailboxView.vue') },
       ...(role === 'CUSTOMER'
         ? [
+            { path: 'mail/reply/:source([NM][1-9][0-9]*)', component: () => import('@/views/mail/MailboxView.vue') },
             { path: 'explore', component: () => import('@/views/catalog/ExploreView.vue') },
             { path: 'bookings', component: () => import('@/views/booking/BookingsView.vue') },
             {
@@ -72,7 +73,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuth()
   // DB role is revalidated on every protected navigation, never inferred from local storage.
-  if (to.meta.role || to.meta.loginRole || to.path === '/') {
+  if (to.meta.role || to.meta.loginRole || to.path === '/' || to.path === '/explore') {
     try {
       await auth.refresh()
     } catch {
@@ -80,10 +81,18 @@ router.beforeEach(async (to) => {
     }
   }
   if (to.meta.role) {
-    if (!auth.user) return `/login/${String(to.meta.role).toLowerCase()}`
+    if (!auth.user)
+      return {
+        path: `/login/${String(to.meta.role).toLowerCase()}`,
+        query: to.meta.role === 'CUSTOMER' ? { next: to.path } : {},
+      }
     if (auth.user.role !== to.meta.role) return portal(auth.user.role)
   }
-  if ((to.path === '/' || to.meta.loginRole) && auth.user) return portal(auth.user.role)
+  // The public URL always opens the hotel, even in a browser with an active session.
+  if (to.path === '/explore' && auth.user?.role === 'CUSTOMER') {
+    return { path: '/customer/explore', query: to.query }
+  }
+  if (to.meta.loginRole && auth.user) return portal(auth.user.role)
 })
 window.addEventListener('session-expired', () => {
   const auth = useAuth()
