@@ -29,4 +29,11 @@ public class BookingProperties {
     private int emailDailyLimit = 50;
     private String emailFrom = "";
     private List<String> emailAllowlist = List.of();
+    private boolean emailAllowRegistered;
+    private String hotelPortal = "";
+    private String hotelReplyTo = "";
+    private String replyKey = "";
+    private String imapHost = "";
+    private String imapSecretFile = "";
+    private boolean emailAllowlistRequired = false;
 }

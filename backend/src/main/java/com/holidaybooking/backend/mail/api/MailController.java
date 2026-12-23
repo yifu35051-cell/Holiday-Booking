@@ -23,6 +23,17 @@ public class MailController {
             @NotBlank @Size(max = 10000) String body,
             @Pattern(regexp = "M[1-9][0-9]{0,18}") String replyToId) {}
 
+    public record HotelReply(@NotBlank @Size(max = 10000) String body) {}
+
+    @PostMapping("/messages/{id}/hotel-reply")
+    public ApiResponse<MailService.View> replyToHotel(
+            Authentication auth,
+            @PathVariable String id,
+            @Valid @RequestBody HotelReply request,
+            @RequestHeader("Idempotency-Key") String key) {
+        return ApiResponse.of(mail.replyToHotel(actor(auth), id, request.body(), key));
+    }
+
     public record Read(@NotNull Boolean read) {}
 
     public record Visibility(@NotNull Folder folder, @NotNull Boolean deleted) {}

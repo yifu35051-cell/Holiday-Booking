@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { bookingApi } from '@/api/services'
 import type { BookingSummary, Page } from '@/api/types'
@@ -11,7 +12,14 @@ const auth = useAuth(),
   administrative = computed(() => auth.user?.role !== 'CUSTOMER')
 const { busy, error, run } = useTask(),
   data = ref<Page<BookingSummary>>({ items: [], page: 0, size: 20, total: 0 })
-const filters = reactive({ status: '', from: '', to: '', userId: '' })
+const statusOptions = ['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED', 'EXPIRED']
+const initialStatus = String(useRoute().query.status ?? '')
+const filters = reactive({
+  status: statusOptions.includes(initialStatus) ? initialStatus : '',
+  from: '',
+  to: '',
+  userId: '',
+})
 function load(page = 0) {
   void run(async () => {
     data.value = await bookingApi.list(
@@ -19,6 +27,14 @@ function load(page = 0) {
       administrative.value,
     )
   })
+}
+function choose(status: string) {
+  filters.status = status
+  load()
+}
+function resetFilters() {
+  Object.assign(filters, { from: '', to: '', userId: '', status: '' })
+  load()
 }
 onMounted(() => load())
 </script>
@@ -40,26 +56,52 @@ onMounted(() => load())
     >
   </div>
   <TaskNotice :busy="busy" :error="error" />
-  <section class="panel">
+  <div class="tabs booking-tabs">
+    <button
+      v-for="value in ['', ...statusOptions]"
+      :key="value"
+      :class="{ selected: filters.status === value }"
+      :aria-pressed="filters.status === value"
+      :disabled="busy"
+      @click="choose(value)"
+    >
+      {{ value ? label(value) : '全部预订' }}
+    </button>
+  </div>
+  <section class="panel booking-list">
     <form class="toolbar" @submit.prevent="load()">
-      <label
-        >状态<select v-model="filters.status">
-          <option value="">全部</option>
-          <option
-            v-for="status in ['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED', 'EXPIRED']"
-            :key="status"
-            :value="status"
-          >
-            {{ label(status) }}
-          </option>
-        </select></label
-      ><label>入住日期自<input v-model="filters.from" type="date" /></label
-      ><label>至<input v-model="filters.to" type="date" /></label
+      <label>入住日期自<input v-model="filters.from" type="date" /></label
+      ><label>至<input :min="filters.from" v-model="filters.to" type="date" /></label
       ><label v-if="administrative"
         >顾客编号<input v-model="filters.userId" inputmode="numeric" pattern="[1-9][0-9]*" /></label
-      ><button :disabled="busy">查询</button>
+      ><button class="primary" :disabled="busy">查询</button
+      ><button type="button" :disabled="busy" @click="resetFilters">重置</button>
     </form>
-    <div class="table-wrap">
+    <div class="row spread">
+      <h3>共 {{ data.total }} 笔预订</h3>
+    </div>
+    <div v-if="!administrative">
+      <RouterLink
+        v-for="b in data.items"
+        :key="b.id"
+        class="trip-row"
+        :to="portal(auth.user!.role) + '/bookings/' + b.id"
+      >
+        <div>
+          <small>预订 #{{ b.id }}</small
+          ><span class="pill" :data-status="b.status">{{ label(b.status) }}</span>
+        </div>
+        <div>
+          <small>入住　→　离店</small><strong>{{ b.checkIn }}　→　{{ b.checkOut }}</strong>
+        </div>
+        <div><small>联系人</small>{{ b.contactName }}</div>
+        <div>
+          <small>预订总额</small><strong>{{ money(b.totalAmount) }}</strong>
+        </div>
+        <span>{{ b.status === 'PENDING_PAYMENT' ? '查看并付款' : '查看详情' }} →</span>
+      </RouterLink>
+    </div>
+    <div v-else class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -80,7 +122,7 @@ onMounted(() => load())
             <td>{{ booking.contactName }}</td>
             <td>{{ money(booking.totalAmount) }}</td>
             <td>
-              <span class="pill">{{ label(booking.status) }}</span>
+              <span class="pill" :data-status="booking.status">{{ label(booking.status) }}</span>
             </td>
             <td>
               <RouterLink :to="portal(auth.user!.role) + '/bookings/' + booking.id"

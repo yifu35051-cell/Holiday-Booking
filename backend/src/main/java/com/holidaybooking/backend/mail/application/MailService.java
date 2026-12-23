@@ -18,6 +18,7 @@ public class MailService {
     private final IdentityRepository users;
     private final OperationStore operations;
     private final Clock clock;
+    private final com.holidaybooking.backend.shared.config.BookingProperties settings;
 
     public record View(
             String id,
@@ -36,7 +37,8 @@ public class MailService {
             boolean recipientDeleted,
             String state,
             int attempts,
-            String lastError) {}
+            String lastError,
+            boolean hotelLetter) {}
 
     public record Recipient(String email, String displayName) {}
 
@@ -67,7 +69,6 @@ public class MailService {
         Long prior = operations.replay(actor, "SEND_MAIL", key, hash);
         if (prior != null) return view(mail.get("M" + prior), actor, false, true);
         var recipient = activeRecipient(target);
-        Long reply = null;
         if (replyToId != null) {
             var original = readable(actor, replyToId);
             if (!original.kind().equals("PERSONAL")
@@ -76,7 +77,6 @@ public class MailService {
                     || !Objects.equals(original.senderId(), recipient.getId())) {
                 throw DomainException.invalid("MAIL_REPLY", "只能回复本人收到的用户邮件，收件人必须是原发件人");
             }
-            reply = number(replyToId);
         }
         // 独立于SMTP全局额度：同一账户每小时最多创建30封，防止持久化队列无限增长。
         if (mail.sentSince(actor, clock.instant().minus(Duration.ofHours(1))) >= 30) {
@@ -91,7 +91,8 @@ public class MailService {
                         recipient.getEmail(),
                         cleanSubject,
                         body,
-                        reply,
+                        replyToId,
+                        localAddress(recipient.getEmail()),
                         clock.instant());
         operations.remember(actor, "SEND_MAIL", key, hash, id, clock.instant());
         operations.audit(
@@ -180,6 +181,7 @@ public class MailService {
                                 "SIMULATED",
                                 "UNKNOWN",
                                 "FAILED",
+                                "INTERNAL",
                                 "SKIPPED")
                         .contains(state)) {
             throw DomainException.invalid("MAIL_STATE", "无效投递状态");
@@ -218,9 +220,10 @@ public class MailService {
             MailRepository.Filter filter, int page, int size, long actor, boolean admin) {
         int offset = PageResult.offset(page, size);
         // 列表不返回正文；读取正文必须经详情接口，管理员访问因此可审计。
+        var team = hotelContacts(actor, admin);
         return new PageResult<>(
                 mail.list(filter, offset, size).stream()
-                        .map(m -> view(m, actor, admin, false))
+                        .map(m -> view(m, actor, admin, false, team))
                         .toList(),
                 page,
                 size,
@@ -241,6 +244,47 @@ public class MailService {
             throw DomainException.missing();
     }
 
+    /** One customer action is delivered to each hotel mailbox in the same transaction.
+     * No mail is relayed back to SMTP from the inbound gateway. */
+    @Transactional
+    public View replyToHotel(long actor, String source, String body, String key) {
+        var customer = users.lock(actor);
+        if (!customer.isEnabled() || customer.getRole() != UserAccount.Role.CUSTOMER)
+            throw DomainException.missing();
+        var original = readable(actor, source);
+        requireRecipient(actor, original);
+        if (original.senderId() != null) {
+            var author = users.find(original.senderId()).orElseThrow(DomainException::missing);
+            if (author.getRole() == UserAccount.Role.CUSTOMER) throw DomainException.missing();
+        }
+        String title = "回复 · " + original.subject();
+        if (title.length() > 200) title = title.substring(0, 199) + "…";
+        validateText(title, body);
+        String hash = RequestFingerprint.hash(key, field(source) + field(body));
+        Long previous = operations.replay(actor, "HOTEL_REPLY", key, hash);
+        if (previous != null) return view(mail.get("M" + previous), actor, false, true);
+        var now = clock.instant();
+        if (mail.sentSince(actor, now.minus(Duration.ofHours(1))) >= 30) {
+            throw new DomainException(DomainException.Kind.RATE_LIMITED,
+                    "MAIL_RATE_LIMIT", "邮件过于频繁，请稍后重试");
+        }
+        Long first = null;
+        for (long teamId : mail.hotelTeam()) {
+            var member = users.find(teamId).orElseThrow(DomainException::missing);
+            long copy = mail.create(actor, teamId, customer.getEmail(), member.getEmail(),
+                    title, body, source, true, now);
+            if (first == null) first = copy;
+        }
+        if (first == null) throw DomainException.unavailable("酒店暂时无法接收回信");
+        operations.remember(actor, "HOTEL_REPLY", key, hash, first, now);
+        operations.audit(actor, "HOTEL_REPLY", "MAIL", first, "source=" + source, now);
+        return view(mail.get("M" + first), actor, false, true);
+    }
+
+    private static boolean localAddress(String address) {
+        return address.endsWith(".test") || address.endsWith(".invalid") || address.endsWith(".local");
+    }
+
     private UserAccount activeRecipient(String email) {
         if (email == null || email.length() > 254 || email.contains("\r") || email.contains("\n"))
             throw DomainException.invalid("MAIL_RECIPIENT", "收件邮箱无效");
@@ -257,7 +301,20 @@ public class MailService {
         }
     }
 
-    private static View view(MailRepository.Message m, long actor, boolean admin, boolean body) {
+    private Set<Long> hotelContacts(long actor, boolean admin) {
+        if (admin || settings.getHotelPortal().isBlank() || settings.getEmailFrom().isBlank())
+            return Collections.emptySet();
+        return users.find(actor).filter(user -> user.getRole() == UserAccount.Role.CUSTOMER)
+                .map(user -> new HashSet<>(mail.hotelTeam())).orElseGet(HashSet::new);
+    }
+
+    private View view(MailRepository.Message m, long actor, boolean admin, boolean body) {
+        return view(m, actor, admin, body, hotelContacts(actor, admin));
+    }
+
+    private View view(MailRepository.Message m, long actor, boolean admin, boolean body, Set<Long> team) {
+        boolean fromHotel = !team.isEmpty() && (m.senderId() == null || team.contains(m.senderId()));
+        boolean toHotel = !team.isEmpty() && team.contains(m.recipientId());
         boolean sender = admin || Objects.equals(m.senderId(), actor);
         boolean recipient = admin || Objects.equals(m.recipientId(), actor);
         return new View(
@@ -265,8 +322,8 @@ public class MailService {
                 m.kind(),
                 text(m.senderId()),
                 text(m.recipientId()),
-                m.senderEmail(),
-                m.recipientEmail(),
+                fromHotel ? settings.getEmailFrom() : m.senderEmail(),
+                toHotel ? settings.getEmailFrom() : m.recipientEmail(),
                 m.subject(),
                 body ? m.body() : null,
                 m.replyToId(),
@@ -277,7 +334,8 @@ public class MailService {
                 recipient && m.recipientDeleted(),
                 m.state(),
                 m.attempts(),
-                sender ? m.lastError() : null);
+                sender ? m.lastError() : null,
+                fromHotel);
     }
 
     private static String text(Long id) {

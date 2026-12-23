@@ -21,12 +21,13 @@ public class JdbcMailRepository implements MailRepository {
             """
             select concat('M',m.id) as mail_id,'PERSONAL' as kind,m.sender_id,m.recipient_id,
             m.sender_email,m.recipient_email,m.subject,m.body,
-            case when m.reply_to_id is null then null else concat('M',m.reply_to_id) end as reply_to_id,
-            m.created_at,m.delivered_at,m.read_at,m.sender_deleted,m.recipient_deleted,m.state,m.attempts,m.last_error
+            coalesce(concat('M',m.reply_to_id),concat('N',m.notification_reply_id)) as reply_to_id,
+            m.created_at,m.created_at as delivered_at,m.read_at,m.sender_deleted,m.recipient_deleted,m.state,m.attempts,m.last_error
             from mail_message m
             union all
             select concat('N',n.id),'SYSTEM',null,u.id,'SYSTEM',n.recipient,n.subject,n.body,null,
-            n.created_at,n.delivered_at,
+            n.created_at,case when n.task_type='CONFIRMATION' and n.state<>'SKIPPED'
+                              then coalesce(n.created_at,n.delivered_at) else n.delivered_at end,
             r.read_at,false,coalesce(r.deleted,false),n.state,n.attempts,n.last_error
             from notification_task n left join user_account u on u.email=lower(trim(n.recipient))
             left join mail_notification_receipt r on r.task_id=n.id and r.user_id=u.id
@@ -53,6 +54,12 @@ public class JdbcMailRepository implements MailRepository {
                 rs.getString("last_error"));
     }
 
+    public List<Long> hotelTeam() {
+        return jdbc.sql("select id from user_account where enabled=true and role in ('STAFF','ADMIN') order by id")
+                .query(Long.class)
+                .list();
+    }
+
     public long create(
             long sender,
             long recipient,
@@ -60,11 +67,12 @@ public class JdbcMailRepository implements MailRepository {
             String recipientEmail,
             String subject,
             String body,
-            Long replyTo,
+            String replyTo,
+            boolean internalOnly,
             Instant now) {
         var keys = new GeneratedKeyHolder();
         jdbc.sql(
-                        "insert into mail_message(sender_id,recipient_id,sender_email,recipient_email,subject,body,reply_to_id,created_at,due_at,source_trace) values(?,?,?,?,?,?,?,?,?,?)")
+                        "insert into mail_message(sender_id,recipient_id,sender_email,recipient_email,subject,body,reply_to_id,notification_reply_id,state,created_at,due_at,source_trace) values(?,?,?,?,?,?,?,?,?,?,?,?)")
                 .params(
                         sender,
                         recipient,
@@ -72,7 +80,9 @@ public class JdbcMailRepository implements MailRepository {
                         recipientEmail,
                         subject,
                         body,
-                        replyTo,
+                        replyTo != null && replyTo.startsWith("M") ? Long.valueOf(replyTo.substring(1)) : null,
+                        replyTo != null && replyTo.startsWith("N") ? Long.valueOf(replyTo.substring(1)) : null,
+                        internalOnly ? "INTERNAL" : "READY",
                         JdbcTime.write(now),
                         JdbcTime.write(now),
                         org.slf4j.MDC.get("traceId"))
@@ -230,7 +240,7 @@ public class JdbcMailRepository implements MailRepository {
                         "update mail_message set state='SENDING',attempts=attempts+1,lease_token=?,lease_until=? where id=?")
                 .params(lease, JdbcTime.write(now.plusSeconds(120)), id)
                 .update();
-        return jdbc.sql("select * from mail_message where id=?")
+        return jdbc.sql("select m.*, u.role as sender_role from mail_message m join user_account u on u.id=m.sender_id where m.id=?")
                 .param(id)
                 .query(
                         (rs, row) ->
@@ -242,7 +252,8 @@ public class JdbcMailRepository implements MailRepository {
                                         rs.getString("body"),
                                         rs.getInt("attempts"),
                                         lease,
-                                        rs.getString("source_trace")))
+                                        rs.getString("source_trace"),
+                                        !"CUSTOMER".equals(rs.getString("sender_role"))))
                 .single();
     }
 

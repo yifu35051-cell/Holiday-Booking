@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { managementApi } from '@/api/services'
 import type { Notification } from '@/api/types'
 import { useTask } from '@/composables/useTask'
 import { time, label } from '@/shared/format'
+import ActionDialog from '@/components/ActionDialog.vue'
 import TaskNotice from '@/components/TaskNotice.vue'
 import PageNav from '@/components/PageNav.vue'
 const rows = ref<Notification[]>([]),
@@ -11,6 +12,18 @@ const rows = ref<Notification[]>([]),
   selected = ref<Notification | null>(null),
   acknowledge = ref(false)
 const { busy, error, success, run } = useTask()
+const mode = ref('all')
+const booking = ref('')
+const shown = computed(() =>
+  rows.value.filter(
+    (task) =>
+      (!booking.value || String(task.bookingId) === booking.value.replace(/^#/, '')) &&
+      (mode.value === 'all' ||
+        (mode.value === 'attention'
+          ? ['FAILED', 'UNKNOWN'].includes(task.state)
+          : ['READY', 'RETRY', 'SENDING'].includes(task.state))),
+  ),
+)
 async function load(p = page.value) {
   rows.value = await managementApi.notifications(p)
   page.value = p
@@ -39,8 +52,30 @@ function selectTask(item: Notification) {
     </div>
     <button :disabled="busy" @click="run(() => load())">刷新</button>
   </div>
-  <TaskNotice :busy="busy" :error="error" :success="success" />
+  <TaskNotice v-if="!selected" :busy="busy" :error="error" :success="success" />
   <section class="panel">
+    <div class="row spread local-search">
+      <div class="tabs">
+        <button
+          v-for="filter in [
+            { id: 'all', name: '全部任务' },
+            { id: 'queued', name: '等待投递' },
+            { id: 'attention', name: '待核对' },
+          ]"
+          :key="filter.id"
+          :class="{ selected: mode === filter.id }"
+          @click="mode = filter.id"
+        >
+          {{ filter.name }}
+        </button>
+      </div>
+      <input
+        type="search"
+        aria-label="本页预订编号"
+        placeholder="按预订编号筛选本页"
+        v-model.trim="booking"
+      />
+    </div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -54,11 +89,14 @@ function selectTask(item: Notification) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in rows" :key="item.id">
+          <tr v-for="item in shown" :key="item.id">
             <td>#{{ item.id }} / #{{ item.bookingId }}</td>
-            <td>{{ item.type }}</td>
+            <td>{{ label(item.type) }}</td>
             <td>{{ item.recipient }}</td>
-            <td>{{ label(item.state) }} / {{ item.attempts }}</td>
+            <td>
+              <span class="pill" :data-status="item.state">{{ label(item.state) }}</span> /
+              {{ item.attempts }}
+            </td>
             <td>{{ time(item.dueAt) }}</td>
             <td>
               <button
@@ -73,10 +111,16 @@ function selectTask(item: Notification) {
         </tbody>
       </table>
     </div>
-    <p v-if="!rows.length" class="empty">暂无通知任务。</p>
+    <p v-if="!shown.length" class="empty">本页暂无匹配的通知任务。</p>
     <PageNav :page="page" :count="rows.length" :busy="busy" @change="(p) => run(() => load(p))" />
   </section>
-  <section v-if="selected" class="panel">
+  <ActionDialog
+    v-if="selected"
+    title="核对投递情况"
+    :busy="busy"
+    :error="error"
+    @dismiss="selected = null"
+  >
     <h3>任务 #{{ selected.id }}</h3>
     <p>{{ selected.lastError }}</p>
     <label v-if="selected.state === 'UNKNOWN'" class="check"
@@ -87,5 +131,5 @@ function selectTask(item: Notification) {
         确认重试</button
       ><button @click="selected = null">关闭</button>
     </div>
-  </section>
+  </ActionDialog>
 </template>

@@ -67,10 +67,11 @@ public class MailDeliveryService {
             result =
                     sender.sendMessage(
                             new EmailSender.Message(
-                                    work.senderEmail(),
+                                    work.hotelSender() ? settings.getEmailFrom() : work.senderEmail(),
                                     work.recipientEmail(),
                                     work.subject(),
-                                    work.body()));
+                                    work.body(),
+                                    work.hotelSender() ? "M" + work.id() : null));
         } catch (RuntimeException failure) {
             result =
                     new EmailSender.Result(

@@ -28,7 +28,8 @@ public class CatalogService {
             String basePrice,
             boolean active) {}
 
-    public record RoomView(String id, String roomTypeId, String number, boolean active) {}
+    public record RoomView(
+            String id, String roomTypeId, String number, boolean active, LocalDate reservedFrom) {}
 
     public record Availability(
             TypeView roomType, int availableRooms, int nights, String totalPerRoom) {}
@@ -43,12 +44,13 @@ public class CatalogService {
                 roomType.isActive());
     }
 
-    public static RoomView view(Room room) {
+    private RoomView roomView(Room room) {
         return new RoomView(
                 room.getId().toString(),
                 room.getRoomTypeId().toString(),
                 room.getNumber(),
-                room.isActive());
+                room.isActive(),
+                catalog.nextReservedNight(room.getId(), today(), false));
     }
 
     @Transactional(readOnly = true)
@@ -76,11 +78,19 @@ public class CatalogService {
 
     @Transactional(readOnly = true)
     public List<Availability> availability(Stay stay, int guests, int rooms) {
+        return availability(stay, guests, rooms, List.of(), false);
+    }
+
+    /** The explorer can display a shortage, while existing clients only receive bookable rooms. */
+    @Transactional(readOnly = true)
+    public List<Availability> availability(
+            Stay stay, int guests, int rooms, List<Long> typeIds, boolean includeUnavailable) {
         validate(stay);
         if (guests < 1 || rooms < 1 || rooms > settings.getMaxRooms()) {
             throw DomainException.invalid("INVALID_PARTY", "人数或间数不合法");
         }
         return catalog.types(true).stream()
+                .filter(roomType -> typeIds.isEmpty() || typeIds.contains(roomType.getId()))
                 .filter(roomType -> roomType.getCapacity() >= guests)
                 .map(
                         roomType -> {
@@ -106,7 +116,7 @@ public class CatalogService {
                                     stay.nights(),
                                     total.setScale(2).toPlainString());
                         })
-                .filter(availability -> availability.availableRooms() >= rooms)
+                .filter(item -> includeUnavailable || item.availableRooms() >= rooms)
                 .toList();
     }
 
@@ -160,13 +170,13 @@ public class CatalogService {
         catalog.type(typeId, true);
         var room = catalog.save(new Room(typeId, number));
         audit(actor, "CREATE_ROOM", "ROOM", room.getId());
-        return view(room);
+        return roomView(room);
     }
 
     @Transactional(readOnly = true)
     public List<RoomView> rooms(long typeId) {
         catalog.type(typeId, false);
-        return catalog.rooms(typeId, false).stream().map(CatalogService::view).toList();
+        return catalog.rooms(typeId, false).stream().map(this::roomView).toList();
     }
 
     @Transactional
@@ -179,7 +189,7 @@ public class CatalogService {
         }
         room.setActive(active);
         audit(actor, "ROOM_ACTIVE_" + active, "ROOM", id);
-        return view(room);
+        return roomView(room);
     }
 
     @Transactional
@@ -189,7 +199,17 @@ public class CatalogService {
         }
         var old = catalog.room(id, false);
         catalog.type(old.getRoomTypeId(), true);
-        catalog.room(id, true);
+        var room = catalog.room(id, true);
+        if (!room.isActive()) {
+            throw DomainException.conflict("ROOM_INACTIVE", "客房已停用，无需新增封房");
+        }
+        // This hotel prohibits new maintenance even in a gap between two reservations.
+        var occupied = catalog.nextReservedNight(id, today(), true);
+        if (occupied != null) {
+            throw DomainException.conflict(
+                    "ROOM_RESERVED",
+                    room.getNumber() + " 房在 " + occupied + " 有预订或待付款占用，不能新增封房，请选择其他房间。");
+        }
         // The unique room/date key is the final guard against overlapping bookings and blocks.
         long block =
                 catalog.block(

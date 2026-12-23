@@ -76,7 +76,7 @@ public class IdentityService implements ApplicationRunner {
         return view(user);
     }
 
-    private static void validatePassword(String password) {
+    static void validatePassword(String password) {
         if (password == null
                 || password.length() < 12
                 || password.length() > 72

@@ -11,7 +11,7 @@ export function useTask() {
     success.value = ''
     try {
       await action()
-      success.value = message
+      if (message) success.value = message
     } catch (e) {
       error.value =
         e instanceof ApiError

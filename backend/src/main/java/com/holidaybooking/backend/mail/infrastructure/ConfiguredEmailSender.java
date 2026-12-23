@@ -1,5 +1,7 @@
 package com.holidaybooking.backend.mail.infrastructure;
 
+import com.holidaybooking.backend.identity.domain.IdentityRepository;
+import com.holidaybooking.backend.identity.domain.UserAccount;
 import com.holidaybooking.backend.mail.domain.EmailSender;
 import com.holidaybooking.backend.shared.config.BookingProperties;
 
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.eclipse.angus.mail.smtp.SMTPSenderFailedException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.mail.*;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +32,22 @@ public class ConfiguredEmailSender implements EmailSender {
     private final BookingProperties settings;
     private final org.springframework.mail.javamail.JavaMailSender sender;
 
+    private final IdentityRepository accounts;
+
+    // Check at dispatch time so new accounts need no configuration change or restart.
+    // Exact matching also guards against broader database collation rules.
+    private boolean canDeliver(String recipient) {
+        if (settings.isEmailAllowRegistered()) {
+            var account = accounts.byEmail(recipient);
+            if (account.isPresent()) {
+                var user = account.get();
+                return user.isEnabled() && user.getEmail().equals(recipient);
+            }
+        }
+        return settings.getEmailAllowlist().stream().anyMatch(recipient::equalsIgnoreCase)
+                || (!settings.isEmailAllowRegistered() && settings.getEmailAllowlist().isEmpty());
+    }
+
     public Result sendMessage(Message mail) {
         if ("log".equals(settings.getEmailMode())) {
             log.info("Simulated email; no SMTP transmission");
@@ -40,12 +59,12 @@ public class ConfiguredEmailSender implements EmailSender {
         if (settings.getEmailFrom().isBlank()) {
             return new Result(Outcome.FAILED, "MAIL_FROM is required");
         }
-        if (!settings.getEmailAllowlist().isEmpty()
-                && settings.getEmailAllowlist().stream()
-                        .noneMatch(e -> e.equalsIgnoreCase(mail.recipient()))) {
-            return new Result(Outcome.FAILED, "Recipient is outside the configured test allowlist");
+        if (settings.isEmailAllowlistRequired() && settings.getEmailAllowlist().isEmpty()) {
+            return new Result(
+                    Outcome.FAILED,
+                    "MAIL_RECIPIENT_ALLOWLIST must be configured before external SMTP delivery");
         }
-        String recipient = mail.recipient().toLowerCase(java.util.Locale.ROOT);
+        String recipient = UserAccount.normalize(mail.recipient());
         if (recipient.endsWith(".test")
                 || recipient.endsWith(".invalid")
                 || recipient.endsWith("@example.com")
@@ -54,9 +73,18 @@ public class ConfiguredEmailSender implements EmailSender {
             return new Result(
                     Outcome.FAILED, "Reserved fixture address: no external SMTP transmission");
         }
+        try {
+            if (!canDeliver(recipient)) {
+                return new Result(Outcome.FAILED, "Recipient is outside the delivery allowlist");
+            }
+        } catch (DataAccessException | jakarta.persistence.PersistenceException failure) {
+            // No SMTP call has occurred. Leave the task eligible for bounded retries.
+            log.warn("Recipient lookup failed before SMTP ({})", failure.getClass().getSimpleName());
+            return new Result(Outcome.RETRY, "Recipient lookup unavailable before SMTP");
+        }
         var message = new SimpleMailMessage();
         message.setFrom(settings.getEmailFrom());
-        message.setTo(mail.recipient());
+        message.setTo(recipient);
         message.setReplyTo(mail.replyTo());
         message.setSubject(mail.subject());
         message.setText(mail.body());
@@ -65,7 +93,11 @@ public class ConfiguredEmailSender implements EmailSender {
         long started = System.nanoTime();
         boolean healthy = false;
         try {
-            sender.send(message);
+            if (HotelCorrespondence.hasLink(settings, mail)) {
+                HotelCorrespondence.send(sender, settings, mail);
+            } else {
+                sender.send(message);
+            }
             healthy = true;
             return new Result(Outcome.SENT, "SMTP accepted; delivery is not guaranteed");
         } catch (MailAuthenticationException | MailPreparationException ex) {

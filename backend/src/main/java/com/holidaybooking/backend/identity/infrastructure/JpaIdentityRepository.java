@@ -13,7 +13,8 @@ public class JpaIdentityRepository implements IdentityRepository {
 
     public java.util.List<UserAccount> list(int offset, int size) {
         return entityManager
-                .createQuery("from UserAccount order by id desc", UserAccount.class)
+                .createQuery(
+                        "from UserAccount where enabled=true order by id desc", UserAccount.class)
                 .setFirstResult(offset)
                 .setMaxResults(size)
                 .getResultList();
@@ -21,7 +22,7 @@ public class JpaIdentityRepository implements IdentityRepository {
 
     public long count() {
         return entityManager
-                .createQuery("select count(u) from UserAccount u", Long.class)
+                .createQuery("select count(u) from UserAccount u where u.enabled=true", Long.class)
                 .getSingleResult();
     }
 
@@ -42,7 +43,10 @@ public class JpaIdentityRepository implements IdentityRepository {
         return entityManager
                 .createQuery("from UserAccount where email = :email", UserAccount.class)
                 .setParameter("email", email)
-                .getResultStream()
+                // Dispatch runs outside a transaction. Fetch the row before JPA closes the cursor.
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
                 .findFirst();
     }
 

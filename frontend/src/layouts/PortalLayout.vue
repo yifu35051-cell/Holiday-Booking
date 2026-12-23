@@ -5,6 +5,24 @@ import { useAuth, portal } from '@/stores/auth'
 import { useTask } from '@/composables/useTask'
 import TaskNotice from '@/components/TaskNotice.vue'
 import { label } from '@/shared/format'
+import Icon from '@/components/Icon.vue'
+import Brand from '@/components/Brand.vue'
+const icons = {
+  '': 'home',
+  explore: 'search',
+  bookings: 'calendar',
+  membership: 'star',
+  wallet: 'wallet',
+  mail: 'mail',
+  rooms: 'bed',
+  notifications: 'mail',
+  catalog: 'bed',
+  plans: 'star',
+  users: 'people',
+  'all-mail': 'mail',
+  exceptions: 'wallet',
+  audit: 'list',
+} as const
 const auth = useAuth(),
   router = useRouter()
 const { busy, error, run } = useTask()
@@ -17,7 +35,7 @@ const links = computed(() => {
           ['explore', '探索客房'],
           ['bookings', '我的预订'],
           ['membership', '会员权益'],
-          ['wallet', '沙箱钱包'],
+          ['wallet', '假日钱包'],
         ]
       : [
           ['bookings', '预订管理'],
@@ -35,7 +53,12 @@ const links = computed(() => {
           ['audit', '审计记录'],
         ]
       : []
-  return [['', '工作台'], ...business, ['mail', '我的邮箱'], ...admin].map(([path, title]) => ({
+  return [
+    ['', role === 'CUSTOMER' ? '我的假日' : '工作台'],
+    ...business,
+    ['mail', '我的邮箱'],
+    ...admin,
+  ].map(([path, title]) => ({
     path: path!,
     title: title!,
   }))
@@ -50,34 +73,40 @@ function logout() {
 </script>
 <template>
   <div v-if="auth.user" class="portal" :data-role="auth.user.role">
+    <a class="skip-link" href="#main">跳到主要内容</a>
     <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">H</span>
-        <div>HOLIDAY<span class="brand-small">假日旅居</span></div>
-      </div>
-      <p class="portal-label">{{ label(auth.user.role) }}空间</p>
+      <RouterLink class="brand" :to="base"><Brand /></RouterLink>
+      <p class="portal-label">{{ auth.user.role === 'ADMIN' ? '酒店管理中心' : '前台服务中心' }}</p>
       <nav aria-label="工作空间导航">
         <RouterLink
           v-for="item in links"
           :key="item.path"
           :to="base + (item.path ? '/' + item.path : '')"
           :class="{ home: !item.path }"
-          >{{ item.title }}</RouterLink
+          ><Icon :name="icons[item.path as keyof typeof icons]" />{{ item.title }}</RouterLink
         >
       </nav>
-      <div class="sidebar-footer">让每一段旅程，从容开始。</div>
+      <div class="account row" v-if="auth.user.role === 'CUSTOMER'">
+        <span class="avatar">{{ auth.user.displayName.slice(0, 1) }}</span
+        ><strong>{{ auth.user.displayName }}</strong>
+        <button class="text-button" :disabled="busy" @click="logout">退出登录</button>
+      </div>
     </aside>
     <div class="workspace">
-      <header class="topbar">
+      <header class="topbar" v-if="auth.user.role !== 'CUSTOMER'">
         <span
-          >Holiday Booking <span class="muted">/ {{ label(auth.user.role) }}工作空间</span></span
+          >{{ label(auth.user.role) }}空间　/　{{
+            links.find((item) => item.path === $route.path.split('/')[2])?.title ??
+            ($route.path.includes('/payments/') ? '付款订单' : '工作台')
+          }}</span
         >
         <div class="row">
-          <span>{{ auth.user.displayName }}</span
+          <span class="avatar">{{ auth.user.displayName.slice(0, 1) }}</span
+          ><span>{{ auth.user.displayName }}</span
           ><button :disabled="busy" @click="logout">退出登录</button>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabindex="-1">
         <TaskNotice :error="error" /><RouterView v-slot="{ Component, route }"
           ><component :is="Component" :key="route.path"
         /></RouterView>

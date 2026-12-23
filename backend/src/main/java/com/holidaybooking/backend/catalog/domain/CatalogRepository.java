@@ -26,6 +26,8 @@ public interface CatalogRepository {
 
     List<Long> availableForChange(long typeId, LocalDate start, LocalDate end, long bookingId);
 
+    LocalDate nextReservedNight(long roomId, LocalDate today, boolean lock);
+
     boolean hasFutureOccupancy(long roomId, LocalDate today);
 
     void hold(long roomId, List<LocalDate> dates, long bookingId);

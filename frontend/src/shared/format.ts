@@ -17,6 +17,9 @@ export const day = (offset = 1) => {
   return calendar.toISOString().slice(0, 10)
 }
 const labels: Record<string, string> = {
+  CONFIRMATION: '预订确认',
+  REMINDER_D1: '入住前 1 天提醒',
+  REMINDER_D3: '入住前 3 天提醒',
   PENDING_PAYMENT: '待付款',
   CONFIRMED: '已确认',
   CANCELLED: '已取消',
@@ -24,7 +27,8 @@ const labels: Record<string, string> = {
   PENDING: '处理中',
   SUCCEEDED: '已成功',
   READY: '待投递',
-  SENT: '已接受',
+  SENT: '邮件服务已接受',
+  INTERNAL: '站内已送达',
   SIMULATED: '模拟完成',
   RETRY: '等待重试',
   SENDING: '投递中',
@@ -43,3 +47,8 @@ const labels: Record<string, string> = {
   PROCESSING: '处理中',
 }
 export const label = (value: string) => labels[value] ?? value
+export function discount(ratio: string) {
+  const rate = Number(ratio)
+  if (!Number.isFinite(rate)) return ratio
+  return rate === 1 ? '标准房价' : (rate * 10).toFixed(2).replace(/\.?0+$/, '') + ' 折'
+}

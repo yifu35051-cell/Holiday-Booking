@@ -71,11 +71,11 @@ class MailboxTest extends BusinessTestSupport {
     @CaseSpec(
             input =
                     "CUSTOMER向STAFF发送主题Arrival question、正文Please confirm check-in time.；STAFF回复；ADMIN向CUSTOMER发信",
-            expected = "初始READY且收件箱为空；投递后SENT、未读1；回复关联原信；三角色均可发信，陌生人不能读取")
+            expected = "站内立即可见且外发初始READY；投递后SENT、未读1；回复关联原信；三角色均可发信，陌生人不能读取")
     void rolesExchangeMailOnlyAfterAcceptance() {
         var first = send(customer, staff);
         assertThat(actual(first.state())).isEqualTo("READY");
-        assertThat(actual(mail.unread(staff))).isZero();
+        assertThat(actual(mail.unread(staff))).isEqualTo(1);
         delivery.dispatch();
         assertThat(actual(mail.get(staff, first.id()).state())).isEqualTo("SENT");
         assertThat(actual(mail.unread(staff))).isEqualTo(1);
@@ -287,10 +287,26 @@ class MailboxTest extends BusinessTestSupport {
         var notice = inbox.items().getFirst();
         assertThat(actual(notice.id())).startsWith("N");
         assertThat(actual(mail.get(customer, notice.id()).body())).isNotBlank();
+        var key = UUID.randomUUID().toString();
+        var answer = mail.replyToHotel(customer, notice.id(), "Late arrival", key);
+        assertThat(mail.replyToHotel(customer, notice.id(), "Late arrival", key).id())
+                .isEqualTo(answer.id());
+        for (long agent : new long[] {staff, admin}) {
+            var inboxCopy = mail.list(agent, Folder.INBOX, false, 0, 20);
+            assertThat(inboxCopy.total()).isEqualTo(1);
+            var copy = mail.get(agent, inboxCopy.items().getFirst().id());
+            assertThat(copy.body()).isEqualTo("Late arrival");
+            assertThat(copy.state()).isEqualTo("INTERNAL");
+            assertThat(copy.replyToId()).isEqualTo(notice.id());
+            mail.send(agent, email(customer), "Re: arrival", "Confirmed", copy.id(),
+                    UUID.randomUUID().toString());
+        }
+        assertThatThrownBy(() -> mail.replyToHotel(stranger, notice.id(), "x", key))
+                .isInstanceOf(DomainException.class);
         mail.read(customer, notice.id(), true);
-        assertThat(actual(mail.unread(customer))).isZero();
+        assertThat(actual(mail.unread(customer))).isEqualTo(2);
         mail.trash(customer, notice.id(), Folder.INBOX, true);
-        assertThat(actual(mail.list(customer, Folder.INBOX, false, 0, 20).total())).isZero();
+        assertThat(actual(mail.list(customer, Folder.INBOX, false, 0, 20).total())).isEqualTo(2);
         assertThat(actual(mail.inspect(admin, notice.id()).kind())).isEqualTo("SYSTEM");
         assertThatThrownBy(expectFailure(() -> mail.get(stranger, notice.id())))
                 .isInstanceOf(DomainException.class);
